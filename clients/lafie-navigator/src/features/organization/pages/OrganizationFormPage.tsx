@@ -45,6 +45,7 @@ const schema = z.object({
   latitude: z.string().trim().regex(/^-?\d+([.,]\d+)?$/).optional().or(z.literal('')),
   longitude: z.string().trim().regex(/^-?\d+([.,]\d+)?$/).optional().or(z.literal('')),
   timeZoneId: opt, openingDate: opt, defaultCurrencyCode: opt, defaultLanguageCode: opt,
+  patientRecordPrefix: z.string().trim().regex(/^[A-Za-z0-9]{2,8}$/).optional().or(z.literal('')),
   emergencyServicesAvailable: z.boolean(), publicFacing: z.boolean(), phone: opt, email: opt,
 })
 type FormValues = z.infer<typeof schema>
@@ -56,6 +57,7 @@ const empty: FormValues = {
   licenseNumber: '', licenseIssuedOn: '', licenseExpiresOn: '', accreditationStatusCode: '', taxIdentificationNumber: '',
   regionCode: '', prefectureCode: '', communeCode: '', locality: '', districtOrNeighborhood: '', streetAddress: '', postalCode: '',
   latitude: '', longitude: '', timeZoneId: 'Africa/Lome', openingDate: '', defaultCurrencyCode: 'XOF', defaultLanguageCode: 'fr',
+  patientRecordPrefix: 'PAT',
   emergencyServicesAvailable: false, publicFacing: false, phone: '', email: '',
 }
 
@@ -117,6 +119,7 @@ export function OrganizationFormPage() {
         streetAddress: blank(v.streetAddress!), postalCode: blank(v.postalCode!),
         latitude: num(v.latitude!), longitude: num(v.longitude!), timeZoneId: v.timeZoneId || 'Africa/Lome',
         openingDate: blank(v.openingDate!), defaultCurrencyCode: v.defaultCurrencyCode || 'XOF', defaultLanguageCode: v.defaultLanguageCode || 'fr',
+        patientRecordPrefix: (v.patientRecordPrefix || 'PAT').toUpperCase(),
         emergencyServicesAvailable: v.emergencyServicesAvailable, publicFacing: v.publicFacing,
         phone: blank(v.phone!), email: blank(v.email!),
       }
@@ -264,6 +267,9 @@ export function OrganizationFormPage() {
                 {(currencies.data ?? []).map((c) => <Option key={c.code} value={c.code}>{`${c.code} — ${refLabel(c, lang)}`}</Option>)}
               </Dropdown></Field>
             <Field className={styles.grow} label={t('organization.fields.language')}><Input {...txt('defaultLanguageCode')} /></Field>
+            <Field className={styles.grow} label={t('organization.fields.patientRecordPrefix')}
+              hint={t('organization.fields.patientRecordPrefixHint')}>
+              <Input {...txt('patientRecordPrefix')} maxLength={8} placeholder="PAT" /></Field>
           </div>
           <div className={styles.row}>
             <Field className={styles.grow} label={t('organization.fields.phone')}><Input {...txt('phone')} /></Field>
@@ -301,6 +307,7 @@ function fromOrg(o: Organization): FormValues {
     districtOrNeighborhood: s(o.districtOrNeighborhood), streetAddress: s(o.streetAddress), postalCode: s(o.postalCode),
     latitude: o.latitude === null ? '' : String(o.latitude), longitude: o.longitude === null ? '' : String(o.longitude),
     timeZoneId: o.timeZoneId, openingDate: d(o.openingDate), defaultCurrencyCode: o.defaultCurrencyCode, defaultLanguageCode: o.defaultLanguageCode,
+    patientRecordPrefix: o.patientRecordPrefix || 'PAT',
     emergencyServicesAvailable: o.emergencyServicesAvailable, publicFacing: o.publicFacing, phone: s(o.phone), email: s(o.email),
   }
 }

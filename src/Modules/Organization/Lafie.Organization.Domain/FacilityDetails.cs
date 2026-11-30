@@ -43,7 +43,8 @@ public sealed record FacilityOperations(
     string DefaultCurrencyCode = "XOF",
     string DefaultLanguageCode = "fr",
     bool EmergencyServicesAvailable = false,
-    bool PublicFacing = false);
+    bool PublicFacing = false,
+    string PatientRecordPrefix = "PAT");
 
 /// <summary>Contact primaire provisoire (la table FacilityContacts dédiée viendra plus tard).</summary>
 public sealed record FacilityPrimaryContact(string? Phone = null, string? Email = null);

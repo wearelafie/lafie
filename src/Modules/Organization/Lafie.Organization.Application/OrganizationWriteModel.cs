@@ -47,6 +47,7 @@ public sealed record OrganizationWriteModel(
     string? DefaultLanguageCode = null,
     bool EmergencyServicesAvailable = false,
     bool PublicFacing = false,
+    string? PatientRecordPrefix = null,
     // Contact primaire
     string? Phone = null,
     string? Email = null)
@@ -60,7 +61,8 @@ public sealed record OrganizationWriteModel(
         LicenseNumber, LicenseIssuedOn, LicenseExpiresOn, AccreditationStatusCode, TaxIdentificationNumber);
 
     public FacilityOperations Operations() => new(OpeningDate,
-        DefaultCurrencyCode ?? "XOF", DefaultLanguageCode ?? "fr", EmergencyServicesAvailable, PublicFacing);
+        DefaultCurrencyCode ?? "XOF", DefaultLanguageCode ?? "fr", EmergencyServicesAvailable, PublicFacing,
+        PatientRecordPrefix ?? "PAT");
 
     public FacilityPrimaryContact Contact() => new(Phone, Email);
 }
