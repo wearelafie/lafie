@@ -46,6 +46,7 @@ public sealed class OrganizationDto
     public string DefaultLanguageCode { get; init; } = string.Empty;
     public bool EmergencyServicesAvailable { get; init; }
     public bool PublicFacing { get; init; }
+    public string PatientRecordPrefix { get; init; } = "PAT";
     public string OperationalStatus { get; init; } = string.Empty;
     public string ConfigurationStatus { get; init; } = string.Empty;
     // Contact

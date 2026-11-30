@@ -13,7 +13,7 @@ public sealed record PrescriptionLineBody(Guid MedicationId, string? Dosage, int
 
 public sealed record CreatePrescriptionRequest(
     string PatientName, string? PatientReference, string? PrescriberName, string? Reference,
-    DateOnly? PrescribedOn, string? Notes, IReadOnlyList<PrescriptionLineBody> Lines);
+    DateOnly? PrescribedOn, string? Notes, IReadOnlyList<PrescriptionLineBody> Lines, Guid? PatientId = null);
 
 public sealed record DispenseLineRequest(int Quantity, string? PerformedBy);
 
@@ -40,7 +40,7 @@ public static class PrescriptionEndpoints
             guard.EnsureActiveFacility(facilityId);
             var lines = (r.Lines ?? []).Select(l => new PrescriptionLineInput(l.MedicationId, l.Dosage, l.QuantityPrescribed)).ToList();
             var result = await mediator.Send(new CreatePrescriptionCommand(
-                facilityId, r.PatientName, r.PatientReference, r.PrescriberName, r.Reference, r.PrescribedOn, r.Notes, lines), ct);
+                facilityId, r.PatientName, r.PatientReference, r.PrescriberName, r.Reference, r.PrescribedOn, r.Notes, lines, r.PatientId), ct);
             return result.IsSuccess
                 ? Results.Created($"/pharmacy/prescriptions/{result.Value}", new { id = result.Value })
                 : Results.BadRequest(new { error = result.Error });

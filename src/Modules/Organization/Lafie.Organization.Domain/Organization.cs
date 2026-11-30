@@ -59,6 +59,7 @@ public sealed class Organization : AggregateRoot<Guid>
     public string DefaultLanguageCode { get; private set; }
     public bool EmergencyServicesAvailable { get; private set; }
     public bool PublicFacing { get; private set; }
+    public string PatientRecordPrefix { get; private set; }
     public OperationalStatus OperationalStatus { get; private set; }
     public ConfigurationStatus ConfigurationStatus { get; private set; }
 
@@ -82,7 +83,12 @@ public sealed class Organization : AggregateRoot<Guid>
         TimeZoneId = "Africa/Lome";
         DefaultCurrencyCode = "XOF";
         DefaultLanguageCode = "fr";
+        PatientRecordPrefix = "PAT";
     }
+
+    /// <summary>Longueur et alphabet autorisés pour le préfixe des numéros de dossier patient.</summary>
+    private static readonly System.Text.RegularExpressions.Regex RecordPrefixPattern =
+        new("^[A-Z0-9]{2,8}$", System.Text.RegularExpressions.RegexOptions.Compiled);
 
     public static Result<Organization> Create(
         string code, string officialName, string facilityTypeCode, string ownershipTypeCode, string countryCode,
@@ -192,11 +198,17 @@ public sealed class Organization : AggregateRoot<Guid>
         LocationAccuracy = Blank(address.LocationAccuracy);
         TimeZoneId = string.IsNullOrWhiteSpace(address.TimeZoneId) ? "Africa/Lome" : address.TimeZoneId.Trim();
 
+        var prefix = string.IsNullOrWhiteSpace(operations.PatientRecordPrefix)
+            ? "PAT" : operations.PatientRecordPrefix.Trim().ToUpperInvariant();
+        if (!RecordPrefixPattern.IsMatch(prefix))
+            return Result.Failure("Le préfixe des numéros de dossier doit comporter 2 à 8 caractères (lettres majuscules ou chiffres).");
+
         OpeningDate = operations.OpeningDate;
         DefaultCurrencyCode = string.IsNullOrWhiteSpace(operations.DefaultCurrencyCode) ? "XOF" : operations.DefaultCurrencyCode.Trim().ToUpperInvariant();
         DefaultLanguageCode = string.IsNullOrWhiteSpace(operations.DefaultLanguageCode) ? "fr" : operations.DefaultLanguageCode.Trim();
         EmergencyServicesAvailable = operations.EmergencyServicesAvailable;
         PublicFacing = operations.PublicFacing;
+        PatientRecordPrefix = prefix;
 
         Phone = Blank(contact.Phone);
         Email = Blank(contact.Email);
@@ -238,10 +250,11 @@ public sealed class Organization : AggregateRoot<Guid>
       AltitudeMeters = altitude; LocationAccuracy = locationAccuracy; TimeZoneId = timeZoneId; }
     internal void HydrateOperations(DateOnly? openingDate, string currency, string language, bool emergency, bool publicFacing,
         OperationalStatus operational, ConfigurationStatus configuration, string? phone, string? email,
-        DateTimeOffset createdOnUtc, DateTimeOffset? updatedOnUtc, DateTimeOffset? archivedOnUtc)
+        DateTimeOffset createdOnUtc, DateTimeOffset? updatedOnUtc, DateTimeOffset? archivedOnUtc, string patientRecordPrefix = "PAT")
     { OpeningDate = openingDate; DefaultCurrencyCode = currency; DefaultLanguageCode = language; EmergencyServicesAvailable = emergency; PublicFacing = publicFacing;
       OperationalStatus = operational; ConfigurationStatus = configuration; Phone = phone; Email = email;
-      CreatedOnUtc = createdOnUtc; UpdatedOnUtc = updatedOnUtc; ArchivedOnUtc = archivedOnUtc; }
+      CreatedOnUtc = createdOnUtc; UpdatedOnUtc = updatedOnUtc; ArchivedOnUtc = archivedOnUtc;
+      PatientRecordPrefix = string.IsNullOrWhiteSpace(patientRecordPrefix) ? "PAT" : patientRecordPrefix; }
 
     private void Touch() => UpdatedOnUtc = DateTimeOffset.UtcNow;
 
