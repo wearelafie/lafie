@@ -49,6 +49,7 @@ export type Organization = {
   defaultLanguageCode: string
   emergencyServicesAvailable: boolean
   publicFacing: boolean
+  patientRecordPrefix: string
   operationalStatus: OperationalStatus
   configurationStatus: string
   phone: string | null
@@ -97,6 +98,7 @@ export type OrganizationInput = {
   defaultLanguageCode?: string | null
   emergencyServicesAvailable: boolean
   publicFacing: boolean
+  patientRecordPrefix?: string | null
   phone?: string | null
   email?: string | null
 }

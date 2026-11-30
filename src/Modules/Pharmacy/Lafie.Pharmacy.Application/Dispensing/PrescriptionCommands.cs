@@ -2,23 +2,40 @@ using Lafie.Core.Common;
 using Lafie.Core.Exceptions;
 using Lafie.Pharmacy.Application.Catalog;
 using Lafie.Pharmacy.Domain;
+using Lafie.Shared;
 using Mediator;
 
 namespace Lafie.Pharmacy.Application.Dispensing;
 
-/// <summary>Crée une prescription active avec ses lignes.</summary>
+/// <summary>Crée une prescription active avec ses lignes. <paramref name="PatientId"/> optionnel : s'il est
+/// fourni, le patient est résolu dans le registre et doit appartenir au même établissement (sinon texte libre).</summary>
 public sealed record CreatePrescriptionCommand(
     Guid FacilityId, string PatientName, string? PatientReference, string? PrescriberName, string? Reference,
-    DateOnly? PrescribedOn, string? Notes, IReadOnlyList<PrescriptionLineInput> Lines) : IRequest<Result<Guid>>;
+    DateOnly? PrescribedOn, string? Notes, IReadOnlyList<PrescriptionLineInput> Lines, Guid? PatientId = null) : IRequest<Result<Guid>>;
 
-public sealed class CreatePrescriptionHandler(IPrescriptionRepository prescriptions, IMedicationRepository medications)
+public sealed class CreatePrescriptionHandler(
+    IPrescriptionRepository prescriptions, IMedicationRepository medications, IPatientDirectory patients)
     : IRequestHandler<CreatePrescriptionCommand, Result<Guid>>
 {
     public async ValueTask<Result<Guid>> Handle(CreatePrescriptionCommand command, CancellationToken cancellationToken)
     {
         if (command.Lines.Count == 0) return Result.Failure<Guid>("Une prescription doit comporter au moins une ligne.");
 
-        var header = Prescription.Create(command.FacilityId, patientId: null, command.PatientName, command.PatientReference,
+        // Rattachement optionnel à un dossier patient : valide l'établissement et fige nom + N° de dossier.
+        var patientName = command.PatientName;
+        var patientReference = command.PatientReference;
+        if (command.PatientId is { } patientId)
+        {
+            var patient = await patients.FindAsync(patientId, cancellationToken);
+            if (patient is null || patient.FacilityId != command.FacilityId)
+                return Result.Failure<Guid>("Patient introuvable dans cet établissement.");
+            if (patient.Status != "Active")
+                return Result.Failure<Guid>("Le dossier patient n'est pas actif.");
+            patientName = patient.DisplayName;
+            patientReference = patient.RecordNumber;
+        }
+
+        var header = Prescription.Create(command.FacilityId, command.PatientId, patientName, patientReference,
             command.PrescriberName, command.Reference, command.PrescribedOn, command.Notes);
         if (header.IsFailure) return Result.Failure<Guid>(header.Error!);
 
