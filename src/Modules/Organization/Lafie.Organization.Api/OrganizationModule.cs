@@ -44,6 +44,7 @@ public static class OrganizationModule
         services.AddScoped<ISterilizationCycleRepository, SterilizationCycleRepository>();
         services.AddScoped<IWasteCollectionRepository, WasteCollectionRepository>();
         services.AddScoped<IWasteSlipRepository, WasteSlipRepository>();
+        services.AddScoped<Lafie.Shared.IPatientRecordPrefixProvider, PatientRecordPrefixProvider>();
         return services;
     }
 }
