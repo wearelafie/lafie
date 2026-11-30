@@ -10,6 +10,7 @@ public static class PatientModule
     public static IServiceCollection AddPatientModule(this IServiceCollection services)
     {
         services.AddScoped<IPatientRepository, PatientRepository>();
+        services.AddScoped<Lafie.Shared.IPatientDirectory, PatientDirectory>();
         return services;
     }
 }
