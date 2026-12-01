@@ -13,7 +13,7 @@ public sealed record PatientDemographicsInput(
     DateOnly? BirthDate, string? BirthDatePrecision, bool BirthDateEstimated,
     string? Phone, string? Email, string? MaritalStatus, string? BloodGroup, string? NationalityCode,
     string? CountryCode, string? RegionCode, string? PrefectureCode, string? CommuneCode,
-    string? Locality, string? AddressLine, string? Notes)
+    string? Locality, string? AddressLine, string? Notes, DateOnly? VisitDate)
 {
     public Result<DomainPatient.Demographics> ToDemographics()
     {
@@ -29,7 +29,7 @@ public sealed record PatientDemographicsInput(
         return Result.Success(new DomainPatient.Demographics(
             FamilyName, GivenName, OtherNames, gender, BirthDate, precision, BirthDateEstimated,
             Phone, Email, marital, bloodGroup, NationalityCode, CountryCode, RegionCode, PrefectureCode, CommuneCode,
-            Locality, AddressLine, Notes));
+            Locality, AddressLine, Notes, VisitDate));
     }
 
     private static T? ParseEnum<T>(string? value) where T : struct, Enum
@@ -127,6 +127,50 @@ public sealed class RemovePatientIdentifierHandler(IPatientRepository patients)
     public async ValueTask<Result> Handle(RemovePatientIdentifierCommand command, CancellationToken cancellationToken)
     {
         await patients.RemoveIdentifierAsync(command.PatientId, command.IdentifierId, cancellationToken);
+        return Result.Success();
+    }
+}
+
+/// <summary>Fusionne un dossier doublon (source) dans un dossier conservé (cible).</summary>
+public sealed record MergePatientsCommand(Guid SourceId, Guid TargetId) : IRequest<Result>;
+
+public sealed class MergePatientsHandler(IPatientRepository patients)
+    : IRequestHandler<MergePatientsCommand, Result>
+{
+    public async ValueTask<Result> Handle(MergePatientsCommand command, CancellationToken cancellationToken)
+    {
+        if (command.SourceId == command.TargetId)
+            return Result.Failure("La source et la cible doivent être deux dossiers distincts.");
+
+        var source = await patients.FindAsync(command.SourceId, cancellationToken)
+            ?? throw new NotFoundException($"Patient source {command.SourceId} introuvable.");
+        var sourceDetail = await patients.GetByIdAsync(command.SourceId, cancellationToken)
+            ?? throw new NotFoundException($"Patient source {command.SourceId} introuvable.");
+        var target = await patients.GetByIdAsync(command.TargetId, cancellationToken);
+        if (target is null) return Result.Failure("Dossier cible introuvable.");
+
+        // La cible doit appartenir au même établissement que la source (déjà bornée au tenant par l'endpoint).
+        if (source.FacilityId != target.FacilityId)
+            return Result.Failure("Les deux dossiers appartiennent à des établissements différents.");
+        if (target.Status == nameof(PatientStatus.Merged))
+            return Result.Failure("La cible est elle-même un dossier fusionné.");
+
+        // Déplacement des identifiants : retirés de la source, rattachés à la cible en évitant les doublons.
+        foreach (var id in sourceDetail.Identifiers)
+        {
+            await patients.RemoveIdentifierAsync(source.Id, id.Id, cancellationToken);
+            if (await patients.IdentifierExistsAsync(target.FacilityId, id.System.Trim(), id.Value.Trim(), cancellationToken))
+                continue;
+            var use = Enum.TryParse<IdentifierUse>(id.Use, ignoreCase: true, out var u) ? u : IdentifierUse.Official;
+            var moved = PatientIdentifier.Create(target.Id, id.System, id.Value, use, id.Assigner);
+            if (moved.IsFailure) return Result.Failure(moved.Error!);
+            await patients.AddIdentifierAsync(moved.Value, cancellationToken);
+        }
+
+        var merged = source.MergeInto(target.Id);
+        if (merged.IsFailure) return merged;
+
+        await patients.UpdateAsync(source, cancellationToken);
         return Result.Success();
     }
 }

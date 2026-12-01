@@ -16,12 +16,12 @@ public sealed record RegisterPatientRequest(
     DateOnly? BirthDate, string? BirthDatePrecision, bool BirthDateEstimated,
     string? Phone, string? Email, string? MaritalStatus, string? BloodGroup, string? NationalityCode,
     string? CountryCode, string? RegionCode, string? PrefectureCode, string? CommuneCode,
-    string? Locality, string? AddressLine, string? Notes, IReadOnlyList<IdentifierBody>? Identifiers)
+    string? Locality, string? AddressLine, string? Notes, DateOnly? VisitDate, IReadOnlyList<IdentifierBody>? Identifiers)
 {
     public PatientDemographicsInput Demographics() => new(
         FamilyName, GivenName, OtherNames, Gender, BirthDate, BirthDatePrecision, BirthDateEstimated,
         Phone, Email, MaritalStatus, BloodGroup, NationalityCode, CountryCode, RegionCode, PrefectureCode, CommuneCode,
-        Locality, AddressLine, Notes);
+        Locality, AddressLine, Notes, VisitDate);
 }
 
 public sealed record UpdatePatientRequest(
@@ -29,16 +29,17 @@ public sealed record UpdatePatientRequest(
     DateOnly? BirthDate, string? BirthDatePrecision, bool BirthDateEstimated,
     string? Phone, string? Email, string? MaritalStatus, string? BloodGroup, string? NationalityCode,
     string? CountryCode, string? RegionCode, string? PrefectureCode, string? CommuneCode,
-    string? Locality, string? AddressLine, string? Notes)
+    string? Locality, string? AddressLine, string? Notes, DateOnly? VisitDate)
 {
     public PatientDemographicsInput Demographics() => new(
         FamilyName, GivenName, OtherNames, Gender, BirthDate, BirthDatePrecision, BirthDateEstimated,
         Phone, Email, MaritalStatus, BloodGroup, NationalityCode, CountryCode, RegionCode, PrefectureCode, CommuneCode,
-        Locality, AddressLine, Notes);
+        Locality, AddressLine, Notes, VisitDate);
 }
 
 public sealed record MarkDeceasedRequest(DateOnly? DeceasedOn);
 public sealed record SetPatientStatusRequest(bool Active);
+public sealed record MergePatientRequest(Guid TargetId);
 
 /// <summary>Endpoints HTTP du registre patient (module Patient).</summary>
 public static class PatientEndpoints
@@ -109,6 +110,12 @@ public static class PatientEndpoints
         byId.MapPost("/{id:guid}/status", async (Guid id, SetPatientStatusRequest r, IMediator mediator, CancellationToken ct) =>
         {
             var result = await mediator.Send(new SetPatientStatusCommand(id, r.Active), ct);
+            return result.IsSuccess ? Results.NoContent() : Results.BadRequest(new { error = result.Error });
+        }).RequirePermission("patient.manage");
+
+        byId.MapPost("/{id:guid}/merge", async (Guid id, MergePatientRequest r, IMediator mediator, CancellationToken ct) =>
+        {
+            var result = await mediator.Send(new MergePatientsCommand(id, r.TargetId), ct);
             return result.IsSuccess ? Results.NoContent() : Results.BadRequest(new { error = result.Error });
         }).RequirePermission("patient.manage");
 
