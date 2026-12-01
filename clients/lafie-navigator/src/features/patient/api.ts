@@ -63,7 +63,13 @@ export type PatientDetail = Patient & {
   identifiers: PatientIdentifier[]
 }
 
-export type PatientFilter = { search?: string; gender?: string; status?: string; page?: number; pageSize?: number }
+export const AGE_BANDS = ['0-1', '1-5', '5-18', '18-65', '65+'] as const
+export type AgeBand = (typeof AGE_BANDS)[number]
+
+export type PatientFilter = {
+  search?: string; gender?: string; status?: string; bloodGroup?: string; ageBand?: string; deceased?: boolean
+  page?: number; pageSize?: number
+}
 
 export type IdentifierInput = { system: string; value: string; use?: string | null; assigner?: string | null }
 
@@ -102,6 +108,9 @@ export const getPatients = (facilityId: string, f: PatientFilter) => {
   if (f.search) q.set('search', f.search)
   if (f.gender) q.set('gender', f.gender)
   if (f.status) q.set('status', f.status)
+  if (f.bloodGroup) q.set('bloodGroup', f.bloodGroup)
+  if (f.ageBand) q.set('ageBand', f.ageBand)
+  if (f.deceased !== undefined) q.set('deceased', String(f.deceased))
   q.set('page', String(f.page ?? 1))
   q.set('pageSize', String(f.pageSize ?? 20))
   return getJson<PagedResult<Patient>>(`/api/facilities/${facilityId}/patients?${q}`)
