@@ -13,7 +13,7 @@ public sealed record PatientDemographicsInput(
     DateOnly? BirthDate, string? BirthDatePrecision, bool BirthDateEstimated,
     string? Phone, string? Email, string? MaritalStatus, string? BloodGroup, string? NationalityCode,
     string? CountryCode, string? RegionCode, string? PrefectureCode, string? CommuneCode,
-    string? Locality, string? AddressLine, string? Notes)
+    string? Locality, string? AddressLine, string? Notes, DateOnly? VisitDate)
 {
     public Result<DomainPatient.Demographics> ToDemographics()
     {
@@ -29,7 +29,7 @@ public sealed record PatientDemographicsInput(
         return Result.Success(new DomainPatient.Demographics(
             FamilyName, GivenName, OtherNames, gender, BirthDate, precision, BirthDateEstimated,
             Phone, Email, marital, bloodGroup, NationalityCode, CountryCode, RegionCode, PrefectureCode, CommuneCode,
-            Locality, AddressLine, Notes));
+            Locality, AddressLine, Notes, VisitDate));
     }
 
     private static T? ParseEnum<T>(string? value) where T : struct, Enum

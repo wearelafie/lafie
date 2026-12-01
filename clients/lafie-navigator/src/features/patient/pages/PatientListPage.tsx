@@ -9,7 +9,8 @@ import {
 } from '@fluentui/react-components'
 import {
   Add20Regular, ArrowReset20Regular, CheckmarkCircle20Regular, Copy20Regular, Delete20Regular,
-  Edit20Regular, HeartPulse20Regular, Open20Regular, PersonAdd20Regular, Prohibited20Regular, Search20Regular,
+  Edit20Regular, Eye20Regular, Filter20Regular, HeartPulse20Regular, Open20Regular, PersonAdd20Regular,
+  Prohibited20Regular, Search20Regular,
 } from '@fluentui/react-icons'
 import { useActiveFacility } from '@features/auth'
 import { FormDrawer, RowActions, type RowAction } from '@shared/components'
@@ -111,19 +112,19 @@ type ConfirmState = {
 type Demo = {
   familyName: string; givenName: string; otherNames: string; gender: string
   birthDate: string; birthDatePrecision: string; birthDateEstimated: boolean; ageValue: string
-  phone: string; email: string; maritalStatus: string; bloodGroup: string; nationalityCode: string; locality: string; addressLine: string; notes: string
+  phone: string; email: string; maritalStatus: string; bloodGroup: string; visitDate: string; nationalityCode: string; locality: string; addressLine: string; notes: string
 }
 const emptyDemo: Demo = {
   familyName: '', givenName: '', otherNames: '', gender: 'Unknown',
   birthDate: '', birthDatePrecision: 'Day', birthDateEstimated: false, ageValue: '',
-  phone: '', email: '', maritalStatus: '', bloodGroup: '', nationalityCode: 'TG', locality: '', addressLine: '', notes: '',
+  phone: '', email: '', maritalStatus: '', bloodGroup: '', visitDate: '', nationalityCode: 'TG', locality: '', addressLine: '', notes: '',
 }
 
 const toInput = (d: Demo): Omit<RegisterPatientInput, 'identifiers'> => ({
   familyName: d.familyName.trim(), givenName: d.givenName.trim(), otherNames: d.otherNames.trim() || null,
   gender: d.gender, birthDate: d.birthDate || null, birthDatePrecision: d.birthDatePrecision, birthDateEstimated: d.birthDateEstimated,
   phone: d.phone.trim() || null, email: d.email.trim() || null, maritalStatus: d.maritalStatus || null,
-  bloodGroup: d.bloodGroup || null,
+  bloodGroup: d.bloodGroup || null, visitDate: d.visitDate || null,
   nationalityCode: d.nationalityCode.trim() || null, countryCode: 'TG', locality: d.locality.trim() || null,
   addressLine: d.addressLine.trim() || null, notes: d.notes.trim() || null,
 })
@@ -142,6 +143,7 @@ export function PatientListPage() {
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const [confirm, setConfirm] = useState<ConfirmState | null>(null)
   const [confirmDate, setConfirmDate] = useState('')
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
   const [demo, setDemo] = useState<Demo>({ ...emptyDemo })
   const [ids, setIds] = useState<IdDraft[]>([])
@@ -196,7 +198,7 @@ export function PatientListPage() {
       familyName: d.familyName, givenName: d.givenName, otherNames: d.otherNames ?? '', gender: d.gender,
       birthDate: d.birthDate ?? '', birthDatePrecision: d.birthDatePrecision, birthDateEstimated: d.birthDateEstimated,
       ageValue: ageInUnit(d.birthDate ?? '', d.birthDatePrecision),
-      phone: d.phone ?? '', email: d.email ?? '', maritalStatus: d.maritalStatus ?? '', bloodGroup: d.bloodGroup ?? '', nationalityCode: d.nationalityCode ?? '',
+      phone: d.phone ?? '', email: d.email ?? '', maritalStatus: d.maritalStatus ?? '', bloodGroup: d.bloodGroup ?? '', visitDate: d.visitDate ?? '', nationalityCode: d.nationalityCode ?? '',
       locality: d.locality ?? '', addressLine: d.addressLine ?? '', notes: d.notes ?? '',
     })
     setEditId(d.id); setFormOpen(true)
@@ -232,15 +234,13 @@ export function PatientListPage() {
   // Actions secondaires d'une ligne (menu « ⋯ ») selon le statut du patient.
   const rowMenu = (p: Patient): RowAction[] => {
     const items: RowAction[] = [
+      { key: 'show', label: t('patient.show'), icon: <Eye20Regular />, onClick: () => setDetailId(p.id) },
       { key: 'edit', label: t('patient.edit'), icon: <Edit20Regular />, onClick: () => { void openEditRow(p.id) } },
     ]
     if (p.status === 'Active') {
       items.push({ key: 'deactivate', label: t('patient.deactivate'), icon: <Prohibited20Regular />, color: tokens.colorPaletteRedForeground1, onClick: () => askDeactivate(p.id) })
     } else if (p.status === 'Inactive') {
       items.push({ key: 'activate', label: t('patient.activate'), icon: <CheckmarkCircle20Regular />, color: tokens.colorPaletteGreenForeground1, onClick: () => statusMut.mutate({ id: p.id, active: true }) })
-    }
-    if (!p.deceased && p.status !== 'Merged') {
-      items.push({ key: 'deceased', label: t('patient.markDeceased'), icon: <HeartPulse20Regular />, onClick: () => askDeceased(p.id) })
     }
     return items
   }
@@ -261,6 +261,10 @@ export function PatientListPage() {
   }
   const hasActiveFilters = !!applied.search || !!applied.gender || !!applied.status
     || !!applied.bloodGroup || !!applied.ageBand || applied.deceased !== undefined
+  // Nombre de filtres structurés actifs (hors recherche texte) — affiché en badge sur le bouton Filtres.
+  const activeFilterCount = [!!applied.gender, !!applied.status, !!applied.bloodGroup, !!applied.ageBand, applied.deceased !== undefined]
+    .filter(Boolean).length
+  const applyFilters = () => { applyDraft(draft); setFiltersOpen(false) }
 
   const pageSize = applied.pageSize ?? PAGE_SIZE
   const total = query.data?.total ?? 0
@@ -290,56 +294,12 @@ export function PatientListPage() {
               onChange={(_, d) => setDraft((s) => ({ ...s, search: d.value }))}
               onKeyDown={(e) => { if (e.key === 'Enter') runSearch() }} />
           </div>
-          <div className={styles.filterField}>
-            <span className={styles.label}>{t('patient.fields.gender')}</span>
-            <Dropdown value={draft.gender === ANY ? t('patient.filters.all') : t(`patient.genders.${draft.gender}`)}
-              selectedOptions={[draft.gender]} onOptionSelect={(_, d) => setDraft((s) => ({ ...s, gender: d.optionValue ?? ANY }))}>
-              <Option value={ANY}>{t('patient.filters.all')}</Option>
-              {GENDERS.map((g) => <Option key={g} value={g}>{t(`patient.genders.${g}`)}</Option>)}
-            </Dropdown>
-          </div>
-          <div className={styles.filterField}>
-            <span className={styles.label}>{t('patient.fields.status')}</span>
-            <Dropdown value={draft.status === ANY ? t('patient.filters.all') : t(`patient.statuses.${draft.status}`)}
-              selectedOptions={[draft.status]} onOptionSelect={(_, d) => setDraft((s) => ({ ...s, status: d.optionValue ?? ANY }))}>
-              <Option value={ANY}>{t('patient.filters.all')}</Option>
-              {PATIENT_STATUSES.map((s) => <Option key={s} value={s}>{t(`patient.statuses.${s}`)}</Option>)}
-            </Dropdown>
-          </div>
-          <div className={styles.filterField}>
-            <span className={styles.label}>{t('patient.fields.bloodGroup')}</span>
-            <Dropdown value={draft.bloodGroup === ANY ? t('patient.filters.all') : t(`patient.bloodGroups.${draft.bloodGroup}`)}
-              selectedOptions={[draft.bloodGroup]} onOptionSelect={(_, d) => setDraft((s) => ({ ...s, bloodGroup: d.optionValue ?? ANY }))}>
-              <Option value={ANY}>{t('patient.filters.all')}</Option>
-              {BLOOD_GROUPS.map((b) => <Option key={b} value={b}>{t(`patient.bloodGroups.${b}`)}</Option>)}
-            </Dropdown>
-          </div>
-          <div className={styles.filterField}>
-            <span className={styles.label}>{t('patient.fields.ageBand')}</span>
-            <Dropdown value={draft.ageBand === ANY ? t('patient.filters.all') : t(`patient.ageBands.${draft.ageBand}`)}
-              selectedOptions={[draft.ageBand]} onOptionSelect={(_, d) => setDraft((s) => ({ ...s, ageBand: d.optionValue ?? ANY }))}>
-              <Option value={ANY}>{t('patient.filters.all')}</Option>
-              {AGE_BANDS.map((b) => <Option key={b} value={b}>{t(`patient.ageBands.${b}`)}</Option>)}
-            </Dropdown>
-          </div>
-          <div className={styles.filterField}>
-            <span className={styles.label}>{t('patient.fields.vitalStatus')}</span>
-            <Dropdown value={draft.vital === ANY ? t('patient.filters.all') : t(draft.vital === 'deceased' ? 'patient.deceased' : 'patient.alive')}
-              selectedOptions={[draft.vital]} onOptionSelect={(_, d) => setDraft((s) => ({ ...s, vital: d.optionValue ?? ANY }))}>
-              <Option value={ANY}>{t('patient.filters.all')}</Option>
-              <Option value="alive">{t('patient.alive')}</Option>
-              <Option value="deceased">{t('patient.deceased')}</Option>
-            </Dropdown>
-          </div>
-          <div className={styles.filterField}>
-            <span className={styles.label}>{t('patient.filters.pageSize')}</span>
-            <Dropdown value={String(draft.pageSize)} selectedOptions={[String(draft.pageSize)]}
-              onOptionSelect={(_, d) => setDraft((s) => ({ ...s, pageSize: Number(d.optionValue ?? PAGE_SIZE) }))}>
-              {PAGE_SIZES.map((n) => <Option key={n} value={String(n)}>{String(n)}</Option>)}
-            </Dropdown>
-          </div>
           <Button appearance="primary" icon={<Search20Regular />} onClick={runSearch}>{t('patient.filters.apply')}</Button>
-          <Button appearance="subtle" icon={<ArrowReset20Regular />} onClick={resetFilters}>{t('patient.filters.reset')}</Button>
+          <Button appearance="secondary" icon={<Filter20Regular />} onClick={() => setFiltersOpen(true)}>
+            {t('patient.filters.title')}{activeFilterCount > 0 && (
+              <Badge appearance="filled" color="brand" size="small" style={{ marginInlineStart: 6 }}>{activeFilterCount}</Badge>
+            )}
+          </Button>
         </div>
         <Button appearance="primary" icon={<PersonAdd20Regular />} onClick={openCreate}>{t('patient.new')}</Button>
       </div>
@@ -505,6 +465,9 @@ export function PatientListPage() {
                 {BLOOD_GROUPS.map((b) => <Option key={b} value={b}>{t(`patient.bloodGroups.${b}`)}</Option>)}
               </Dropdown>
             </Field>
+            <Field className={styles.grow} label={t('patient.fields.visitDate')}>
+              <Input type="date" value={demo.visitDate} onChange={(_, d) => setDemoField('visitDate', d.value)} />
+            </Field>
           </div>
           <div className={styles.row}>
             <Field className={styles.grow} label={t('patient.fields.phone')}>
@@ -599,6 +562,7 @@ export function PatientListPage() {
                 <Field className={styles.grow} label={t('patient.fields.phone')}><Input readOnly value={detail.phone ?? '—'} /></Field>
                 <Field className={styles.grow} label={t('patient.fields.locality')}><Input readOnly value={detail.locality ?? '—'} /></Field>
                 <Field className={styles.grow} label={t('patient.fields.bloodGroup')}><Input readOnly value={detail.bloodGroup ? t(`patient.bloodGroups.${detail.bloodGroup}`) : '—'} /></Field>
+                <Field className={styles.grow} label={t('patient.fields.visitDate')}><Input readOnly value={fmtDate(detail.visitDate, i18n.language)} /></Field>
               </div>
 
               <div className={styles.section}>
@@ -631,6 +595,64 @@ export function PatientListPage() {
               {deceasedMut.isError && <span className={styles.error}>{(deceasedMut.error as Error).message}</span>}
             </>
           )}
+        </div>
+      </FormDrawer>
+
+      {/* Filtres avancés */}
+      <FormDrawer
+        open={filtersOpen}
+        onOpenChange={(v) => setFiltersOpen(v)}
+        size="small"
+        title={t('patient.filters.title')}
+        onSubmit={applyFilters}
+        footer={<>
+          <Button appearance="secondary" type="button" icon={<ArrowReset20Regular />}
+            onClick={() => { resetFilters(); setFiltersOpen(false) }}>{t('patient.filters.reset')}</Button>
+          <Button appearance="primary" type="submit" icon={<Search20Regular />}>{t('patient.filters.apply')}</Button>
+        </>}>
+        <div className={styles.form}>
+          <Field label={t('patient.fields.gender')}>
+            <Dropdown value={draft.gender === ANY ? t('patient.filters.all') : t(`patient.genders.${draft.gender}`)}
+              selectedOptions={[draft.gender]} onOptionSelect={(_, d) => setDraft((s) => ({ ...s, gender: d.optionValue ?? ANY }))}>
+              <Option value={ANY}>{t('patient.filters.all')}</Option>
+              {GENDERS.map((g) => <Option key={g} value={g}>{t(`patient.genders.${g}`)}</Option>)}
+            </Dropdown>
+          </Field>
+          <Field label={t('patient.fields.status')}>
+            <Dropdown value={draft.status === ANY ? t('patient.filters.all') : t(`patient.statuses.${draft.status}`)}
+              selectedOptions={[draft.status]} onOptionSelect={(_, d) => setDraft((s) => ({ ...s, status: d.optionValue ?? ANY }))}>
+              <Option value={ANY}>{t('patient.filters.all')}</Option>
+              {PATIENT_STATUSES.map((s) => <Option key={s} value={s}>{t(`patient.statuses.${s}`)}</Option>)}
+            </Dropdown>
+          </Field>
+          <Field label={t('patient.fields.bloodGroup')}>
+            <Dropdown value={draft.bloodGroup === ANY ? t('patient.filters.all') : t(`patient.bloodGroups.${draft.bloodGroup}`)}
+              selectedOptions={[draft.bloodGroup]} onOptionSelect={(_, d) => setDraft((s) => ({ ...s, bloodGroup: d.optionValue ?? ANY }))}>
+              <Option value={ANY}>{t('patient.filters.all')}</Option>
+              {BLOOD_GROUPS.map((b) => <Option key={b} value={b}>{t(`patient.bloodGroups.${b}`)}</Option>)}
+            </Dropdown>
+          </Field>
+          <Field label={t('patient.fields.ageBand')}>
+            <Dropdown value={draft.ageBand === ANY ? t('patient.filters.all') : t(`patient.ageBands.${draft.ageBand}`)}
+              selectedOptions={[draft.ageBand]} onOptionSelect={(_, d) => setDraft((s) => ({ ...s, ageBand: d.optionValue ?? ANY }))}>
+              <Option value={ANY}>{t('patient.filters.all')}</Option>
+              {AGE_BANDS.map((b) => <Option key={b} value={b}>{t(`patient.ageBands.${b}`)}</Option>)}
+            </Dropdown>
+          </Field>
+          <Field label={t('patient.fields.vitalStatus')}>
+            <Dropdown value={draft.vital === ANY ? t('patient.filters.all') : t(draft.vital === 'deceased' ? 'patient.deceased' : 'patient.alive')}
+              selectedOptions={[draft.vital]} onOptionSelect={(_, d) => setDraft((s) => ({ ...s, vital: d.optionValue ?? ANY }))}>
+              <Option value={ANY}>{t('patient.filters.all')}</Option>
+              <Option value="alive">{t('patient.alive')}</Option>
+              <Option value="deceased">{t('patient.deceased')}</Option>
+            </Dropdown>
+          </Field>
+          <Field label={t('patient.filters.pageSize')}>
+            <Dropdown value={String(draft.pageSize)} selectedOptions={[String(draft.pageSize)]}
+              onOptionSelect={(_, d) => setDraft((s) => ({ ...s, pageSize: Number(d.optionValue ?? PAGE_SIZE) }))}>
+              {PAGE_SIZES.map((n) => <Option key={n} value={String(n)}>{String(n)}</Option>)}
+            </Dropdown>
+          </Field>
         </div>
       </FormDrawer>
 

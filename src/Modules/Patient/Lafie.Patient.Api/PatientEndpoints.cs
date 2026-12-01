@@ -16,12 +16,12 @@ public sealed record RegisterPatientRequest(
     DateOnly? BirthDate, string? BirthDatePrecision, bool BirthDateEstimated,
     string? Phone, string? Email, string? MaritalStatus, string? BloodGroup, string? NationalityCode,
     string? CountryCode, string? RegionCode, string? PrefectureCode, string? CommuneCode,
-    string? Locality, string? AddressLine, string? Notes, IReadOnlyList<IdentifierBody>? Identifiers)
+    string? Locality, string? AddressLine, string? Notes, DateOnly? VisitDate, IReadOnlyList<IdentifierBody>? Identifiers)
 {
     public PatientDemographicsInput Demographics() => new(
         FamilyName, GivenName, OtherNames, Gender, BirthDate, BirthDatePrecision, BirthDateEstimated,
         Phone, Email, MaritalStatus, BloodGroup, NationalityCode, CountryCode, RegionCode, PrefectureCode, CommuneCode,
-        Locality, AddressLine, Notes);
+        Locality, AddressLine, Notes, VisitDate);
 }
 
 public sealed record UpdatePatientRequest(
@@ -29,12 +29,12 @@ public sealed record UpdatePatientRequest(
     DateOnly? BirthDate, string? BirthDatePrecision, bool BirthDateEstimated,
     string? Phone, string? Email, string? MaritalStatus, string? BloodGroup, string? NationalityCode,
     string? CountryCode, string? RegionCode, string? PrefectureCode, string? CommuneCode,
-    string? Locality, string? AddressLine, string? Notes)
+    string? Locality, string? AddressLine, string? Notes, DateOnly? VisitDate)
 {
     public PatientDemographicsInput Demographics() => new(
         FamilyName, GivenName, OtherNames, Gender, BirthDate, BirthDatePrecision, BirthDateEstimated,
         Phone, Email, MaritalStatus, BloodGroup, NationalityCode, CountryCode, RegionCode, PrefectureCode, CommuneCode,
-        Locality, AddressLine, Notes);
+        Locality, AddressLine, Notes, VisitDate);
 }
 
 public sealed record MarkDeceasedRequest(DateOnly? DeceasedOn);

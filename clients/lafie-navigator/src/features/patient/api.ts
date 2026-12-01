@@ -59,6 +59,7 @@ export type PatientDetail = Patient & {
   locality: string | null
   addressLine: string | null
   notes: string | null
+  visitDate: string | null
   updatedOnUtc: string | null
   identifiers: PatientIdentifier[]
 }
@@ -93,6 +94,7 @@ export type RegisterPatientInput = {
   locality?: string | null
   addressLine?: string | null
   notes?: string | null
+  visitDate?: string | null
   identifiers?: IdentifierInput[]
 }
 

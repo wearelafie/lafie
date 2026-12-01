@@ -60,6 +60,7 @@ public sealed class PatientDetailDto
     public string? AddressLine { get; init; }
     public string Status { get; init; } = string.Empty;
     public string? Notes { get; init; }
+    public DateOnly? VisitDate { get; init; }
     public DateTime CreatedOnUtc { get; init; }
     public DateTime? UpdatedOnUtc { get; init; }
     public IReadOnlyList<PatientIdentifierDto> Identifiers { get; init; } = [];
