@@ -17,7 +17,7 @@ import { HygienePage, CleaningTaskDetailPage } from '@features/hygiene'
 import { SterilizationPage, InstrumentSetDetailPage, SterilizationCycleDetailPage } from '@features/sterilization'
 import { WastePage, WasteSlipDetailPage } from '@features/waste'
 import { PharmacyCatalogPage, PharmacyStockPage, PharmacyOrdersPage, PharmacyDispensingPage } from '@features/pharmacy'
-import { PatientListPage, PatientMergePage } from '@features/patient'
+import { PatientListPage, PatientMergePage, PatientDetailPage } from '@features/patient'
 import { PlaceholderPage } from '@shared/components'
 import { flatRoutes } from '@app/nav/navModel'
 
@@ -82,6 +82,7 @@ const extraRoutes = [
   createRoute({ getParentRoute: () => rootRoute, path: '/admin/instrument-set', component: InstrumentSetDetailPage }),
   createRoute({ getParentRoute: () => rootRoute, path: '/admin/sterilization-cycle', component: SterilizationCycleDetailPage }),
   createRoute({ getParentRoute: () => rootRoute, path: '/admin/waste-slip', component: WasteSlipDetailPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/patients/record', component: PatientDetailPage }),
   createRoute({ getParentRoute: () => rootRoute, path: '/login', component: LoginPage }),
   createRoute({ getParentRoute: () => rootRoute, path: '/forgot-password', component: ForgotPasswordPage }),
   createRoute({ getParentRoute: () => rootRoute, path: '/select-establishment', component: SelectEstablishmentPage }),
