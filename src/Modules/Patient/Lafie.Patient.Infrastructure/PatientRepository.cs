@@ -16,7 +16,7 @@ public sealed class PatientRepository(IDbConnectionFactory connectionFactory) : 
         family_name as "FamilyName", given_name as "GivenName", other_names as "OtherNames", gender as "Gender",
         birth_date as "BirthDate", birth_date_precision as "BirthDatePrecision", birth_date_estimated as "BirthDateEstimated",
         deceased as "Deceased", deceased_on as "DeceasedOn", phone as "Phone", email as "Email",
-        marital_status as "MaritalStatus", nationality_code as "NationalityCode",
+        marital_status as "MaritalStatus", blood_group as "BloodGroup", nationality_code as "NationalityCode",
         country_code as "CountryCode", region_code as "RegionCode", prefecture_code as "PrefectureCode",
         commune_code as "CommuneCode", locality as "Locality", address_line as "AddressLine",
         status as "Status", merged_into_id as "MergedIntoId", notes as "Notes",
@@ -27,12 +27,12 @@ public sealed class PatientRepository(IDbConnectionFactory connectionFactory) : 
         insert into patient.patients (
             id, facility_id, record_number, family_name, given_name, other_names, gender,
             birth_date, birth_date_precision, birth_date_estimated, deceased, deceased_on, phone, email,
-            marital_status, nationality_code, country_code, region_code, prefecture_code, commune_code,
+            marital_status, blood_group, nationality_code, country_code, region_code, prefecture_code, commune_code,
             locality, address_line, status, merged_into_id, notes, created_on_utc, updated_on_utc)
         values (
             @Id, @FacilityId, @RecordNumber, @FamilyName, @GivenName, @OtherNames, @Gender,
             @BirthDate, @BirthDatePrecision, @BirthDateEstimated, @Deceased, @DeceasedOn, @Phone, @Email,
-            @MaritalStatus, @NationalityCode, @CountryCode, @RegionCode, @PrefectureCode, @CommuneCode,
+            @MaritalStatus, @BloodGroup, @NationalityCode, @CountryCode, @RegionCode, @PrefectureCode, @CommuneCode,
             @Locality, @AddressLine, @Status, @MergedIntoId, @Notes, @CreatedOnUtc, @UpdatedOnUtc)
         """;
 
@@ -41,7 +41,7 @@ public sealed class PatientRepository(IDbConnectionFactory connectionFactory) : 
             family_name = @FamilyName, given_name = @GivenName, other_names = @OtherNames, gender = @Gender,
             birth_date = @BirthDate, birth_date_precision = @BirthDatePrecision, birth_date_estimated = @BirthDateEstimated,
             deceased = @Deceased, deceased_on = @DeceasedOn, phone = @Phone, email = @Email,
-            marital_status = @MaritalStatus, nationality_code = @NationalityCode, country_code = @CountryCode,
+            marital_status = @MaritalStatus, blood_group = @BloodGroup, nationality_code = @NationalityCode, country_code = @CountryCode,
             region_code = @RegionCode, prefecture_code = @PrefectureCode, commune_code = @CommuneCode,
             locality = @Locality, address_line = @AddressLine, status = @Status, merged_into_id = @MergedIntoId,
             notes = @Notes, updated_on_utc = @UpdatedOnUtc
@@ -88,7 +88,7 @@ public sealed class PatientRepository(IDbConnectionFactory connectionFactory) : 
             FamilyName = row.FamilyName, GivenName = row.GivenName, OtherNames = row.OtherNames, Gender = row.Gender,
             BirthDate = row.BirthDate, BirthDatePrecision = row.BirthDatePrecision, BirthDateEstimated = row.BirthDateEstimated,
             Deceased = row.Deceased, DeceasedOn = row.DeceasedOn, Phone = row.Phone, Email = row.Email,
-            MaritalStatus = row.MaritalStatus, NationalityCode = row.NationalityCode, CountryCode = row.CountryCode,
+            MaritalStatus = row.MaritalStatus, BloodGroup = row.BloodGroup, NationalityCode = row.NationalityCode, CountryCode = row.CountryCode,
             RegionCode = row.RegionCode, PrefectureCode = row.PrefectureCode, CommuneCode = row.CommuneCode,
             Locality = row.Locality, AddressLine = row.AddressLine, Status = row.Status, Notes = row.Notes,
             CreatedOnUtc = row.CreatedOnUtc, UpdatedOnUtc = row.UpdatedOnUtc, Identifiers = identifiers,
@@ -112,6 +112,7 @@ public sealed class PatientRepository(IDbConnectionFactory connectionFactory) : 
                 row.BirthDate, Enum.Parse<BirthDatePrecision>(row.BirthDatePrecision), row.BirthDateEstimated,
                 row.Deceased, row.DeceasedOn, row.Phone, row.Email,
                 string.IsNullOrWhiteSpace(row.MaritalStatus) ? null : Enum.Parse<MaritalStatus>(row.MaritalStatus),
+                string.IsNullOrWhiteSpace(row.BloodGroup) ? null : Enum.Parse<BloodGroup>(row.BloodGroup),
                 row.NationalityCode, row.CountryCode, row.RegionCode, row.PrefectureCode, row.CommuneCode,
                 row.Locality, row.AddressLine, row.Notes);
         });
@@ -197,7 +198,7 @@ public sealed class PatientRepository(IDbConnectionFactory connectionFactory) : 
         p.Id, p.FacilityId, p.RecordNumber, p.FamilyName, p.GivenName, p.OtherNames,
         Gender = p.Gender.ToString(), p.BirthDate, BirthDatePrecision = p.BirthDatePrecision.ToString(), p.BirthDateEstimated,
         p.Deceased, p.DeceasedOn, p.Phone, p.Email,
-        MaritalStatus = p.MaritalStatus?.ToString(), p.NationalityCode, p.CountryCode, p.RegionCode, p.PrefectureCode,
+        MaritalStatus = p.MaritalStatus?.ToString(), BloodGroup = p.BloodGroup?.ToString(), p.NationalityCode, p.CountryCode, p.RegionCode, p.PrefectureCode,
         p.CommuneCode, p.Locality, p.AddressLine, Status = p.Status.ToString(), p.MergedIntoId, p.Notes,
         p.CreatedOnUtc, p.UpdatedOnUtc,
     };
@@ -225,6 +226,7 @@ public sealed class PatientRepository(IDbConnectionFactory connectionFactory) : 
         public string? Phone { get; init; }
         public string? Email { get; init; }
         public string? MaritalStatus { get; init; }
+        public string? BloodGroup { get; init; }
         public string? NationalityCode { get; init; }
         public string? CountryCode { get; init; }
         public string? RegionCode { get; init; }

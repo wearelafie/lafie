@@ -11,7 +11,7 @@ namespace Lafie.Patient.Application.Registry;
 public sealed record PatientDemographicsInput(
     string FamilyName, string GivenName, string? OtherNames, string? Gender,
     DateOnly? BirthDate, string? BirthDatePrecision, bool BirthDateEstimated,
-    string? Phone, string? Email, string? MaritalStatus, string? NationalityCode,
+    string? Phone, string? Email, string? MaritalStatus, string? BloodGroup, string? NationalityCode,
     string? CountryCode, string? RegionCode, string? PrefectureCode, string? CommuneCode,
     string? Locality, string? AddressLine, string? Notes)
 {
@@ -22,10 +22,13 @@ public sealed record PatientDemographicsInput(
         MaritalStatus? marital = string.IsNullOrWhiteSpace(MaritalStatus) ? null : ParseEnum<MaritalStatus>(MaritalStatus);
         if (!string.IsNullOrWhiteSpace(MaritalStatus) && marital is null)
             return Result.Failure<DomainPatient.Demographics>($"Situation maritale inconnue : « {MaritalStatus} ».");
+        BloodGroup? bloodGroup = string.IsNullOrWhiteSpace(BloodGroup) ? null : ParseEnum<BloodGroup>(BloodGroup);
+        if (!string.IsNullOrWhiteSpace(BloodGroup) && bloodGroup is null)
+            return Result.Failure<DomainPatient.Demographics>($"Groupe sanguin inconnu : « {BloodGroup} ».");
 
         return Result.Success(new DomainPatient.Demographics(
             FamilyName, GivenName, OtherNames, gender, BirthDate, precision, BirthDateEstimated,
-            Phone, Email, marital, NationalityCode, CountryCode, RegionCode, PrefectureCode, CommuneCode,
+            Phone, Email, marital, bloodGroup, NationalityCode, CountryCode, RegionCode, PrefectureCode, CommuneCode,
             Locality, AddressLine, Notes));
     }
 
