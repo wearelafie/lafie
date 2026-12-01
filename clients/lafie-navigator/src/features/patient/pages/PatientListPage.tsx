@@ -2,20 +2,26 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  Badge, Button, Dropdown, Field, Input, Option, SearchBox, Spinner, Textarea, Title3,
+  Badge, Button, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle,
+  Dropdown, Field, Input, Option, SearchBox, Spinner, Tag, TagGroup, Textarea, Title3, Tooltip,
   Table, TableBody, TableCell, TableCellLayout, TableHeader, TableHeaderCell, TableRow,
   makeStyles, mergeClasses, tokens,
 } from '@fluentui/react-components'
-import { Add20Regular, Delete20Regular, Open20Regular, PersonAdd20Regular, Search20Regular } from '@fluentui/react-icons'
+import {
+  Add20Regular, ArrowReset20Regular, CheckmarkCircle20Regular, Copy20Regular, Delete20Regular,
+  Edit20Regular, HeartPulse20Regular, Open20Regular, PersonAdd20Regular, Prohibited20Regular, Search20Regular,
+} from '@fluentui/react-icons'
 import { useActiveFacility } from '@features/auth'
-import { FormDrawer, RowActions } from '@shared/components'
+import { FormDrawer, RowActions, type RowAction } from '@shared/components'
 import {
   GENDERS, BIRTH_DATE_PRECISIONS, MARITAL_STATUSES, BLOOD_GROUPS, PATIENT_STATUSES,
-  patientKeys, getPatients, getPatient, registerPatient, updatePatient, addIdentifier, removeIdentifier, setPatientStatus,
-  type Patient, type PatientFilter, type RegisterPatientInput, type IdentifierInput,
+  patientKeys, getPatients, getPatient, registerPatient, updatePatient, addIdentifier, removeIdentifier,
+  setPatientStatus, markPatientDeceased,
+  type Patient, type PatientDetail, type PatientFilter, type RegisterPatientInput, type IdentifierInput,
 } from '../api'
 
 const PAGE_SIZE = 10
+const PAGE_SIZES = [10, 20, 50]
 const ANY = '__any__'
 
 const statusColor = (s: string): 'success' | 'informative' | 'danger' | 'subtle' =>
@@ -43,6 +49,9 @@ const useStyles = makeStyles({
   section: { display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalS, marginTop: tokens.spacingVerticalM },
   sectionTitle: { fontWeight: tokens.fontWeightSemibold, fontSize: tokens.fontSizeBase300 },
   detailActions: { display: 'flex', columnGap: tokens.spacingHorizontalS, alignItems: 'center', flexWrap: 'wrap' },
+  chips: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: tokens.spacingHorizontalS, rowGap: tokens.spacingVerticalXS },
+  recordCell: { display: 'flex', alignItems: 'center', columnGap: tokens.spacingHorizontalXXS },
+  confirmBody: { display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalM },
 })
 
 const fmtDate = (iso: string | null, locale: string) => (iso ? new Date(iso).toLocaleDateString(locale) : '—')
@@ -93,6 +102,12 @@ const birthDateFromAge = (value: string, unit: string): string => {
 type IdDraft = { system: string; value: string; use: string }
 const emptyId: IdDraft = { system: '', value: '', use: 'Official' }
 
+// Dialogue de confirmation générique (actions sensibles : désactivation, décès).
+type ConfirmState = {
+  title: string; message: string; confirmLabel: string; danger?: boolean; withDate?: boolean
+  run: (date: string | null) => void
+}
+
 type Demo = {
   familyName: string; givenName: string; otherNames: string; gender: string
   birthDate: string; birthDatePrecision: string; birthDateEstimated: boolean; ageValue: string
@@ -119,11 +134,14 @@ export function PatientListPage() {
   const queryClient = useQueryClient()
   const facilityId = useActiveFacility()
 
-  const [draft, setDraft] = useState({ search: '', gender: ANY, status: ANY })
+  const [draft, setDraft] = useState({ search: '', gender: ANY, status: ANY, pageSize: PAGE_SIZE })
   const [applied, setApplied] = useState<PatientFilter>({ page: 1, pageSize: PAGE_SIZE })
   const [formOpen, setFormOpen] = useState(false)
   const [editId, setEditId] = useState<string | null>(null)
   const [detailId, setDetailId] = useState<string | null>(null)
+  const [copiedId, setCopiedId] = useState<string | null>(null)
+  const [confirm, setConfirm] = useState<ConfirmState | null>(null)
+  const [confirmDate, setConfirmDate] = useState('')
 
   const [demo, setDemo] = useState<Demo>({ ...emptyDemo })
   const [ids, setIds] = useState<IdDraft[]>([])
@@ -163,15 +181,17 @@ export function PatientListPage() {
     onSuccess: () => invalidateDetail(),
   })
   const statusMut = useMutation({
-    mutationFn: (active: boolean) => setPatientStatus(detailId!, active),
+    mutationFn: ({ id, active }: { id: string; active: boolean }) => setPatientStatus(id, active),
+    onSuccess: () => { invalidate(); invalidateDetail() },
+  })
+  const deceasedMut = useMutation({
+    mutationFn: ({ id, on }: { id: string; on: string | null }) => markPatientDeceased(id, on),
     onSuccess: () => { invalidate(); invalidateDetail() },
   })
 
   const closeForm = () => { setFormOpen(false); setEditId(null); setDemo({ ...emptyDemo }); setIds([]) }
   const openCreate = () => { setEditId(null); setDemo({ ...emptyDemo }); setIds([]); setFormOpen(true) }
-  const openEdit = () => {
-    const d = detailQuery.data
-    if (!d) return
+  const fillFormFrom = (d: PatientDetail) => {
     setDemo({
       familyName: d.familyName, givenName: d.givenName, otherNames: d.otherNames ?? '', gender: d.gender,
       birthDate: d.birthDate ?? '', birthDatePrecision: d.birthDatePrecision, birthDateEstimated: d.birthDateEstimated,
@@ -181,14 +201,64 @@ export function PatientListPage() {
     })
     setEditId(d.id); setFormOpen(true)
   }
+  const openEdit = () => { if (detailQuery.data) fillFormFrom(detailQuery.data) }
+  // Édition rapide depuis une ligne : charge le détail (cache réutilisé) puis ouvre le formulaire.
+  const openEditRow = async (id: string) => {
+    const d = await queryClient.fetchQuery({ queryKey: patientKeys.detail(id), queryFn: () => getPatient(id) })
+    setDetailId(null); fillFormFrom(d)
+  }
 
-  const runSearch = () => setApplied({
-    page: 1, pageSize: PAGE_SIZE, search: draft.search.trim() || undefined,
-    gender: draft.gender === ANY ? undefined : draft.gender, status: draft.status === ANY ? undefined : draft.status,
+  const copyRecord = (text: string, id: string) => {
+    void navigator.clipboard?.writeText(text)
+    setCopiedId(id)
+    window.setTimeout(() => setCopiedId((c) => (c === id ? null : c)), 1500)
+  }
+
+  const askConfirm = (c: ConfirmState) => { setConfirmDate(''); setConfirm(c) }
+  const runConfirm = () => {
+    if (!confirm) return
+    confirm.run(confirm.withDate ? (confirmDate || null) : null)
+    setConfirm(null)
+  }
+  const askDeactivate = (id: string) => askConfirm({
+    title: t('patient.confirmDeactivateTitle'), message: t('patient.confirmDeactivateMessage'),
+    confirmLabel: t('patient.deactivate'), danger: true, run: () => statusMut.mutate({ id, active: false }),
+  })
+  const askDeceased = (id: string) => askConfirm({
+    title: t('patient.confirmDeceasedTitle'), message: t('patient.confirmDeceasedMessage'),
+    confirmLabel: t('patient.markDeceased'), danger: true, withDate: true, run: (on) => deceasedMut.mutate({ id, on }),
   })
 
+  // Actions secondaires d'une ligne (menu « ⋯ ») selon le statut du patient.
+  const rowMenu = (p: Patient): RowAction[] => {
+    const items: RowAction[] = [
+      { key: 'edit', label: t('patient.edit'), icon: <Edit20Regular />, onClick: () => { void openEditRow(p.id) } },
+    ]
+    if (p.status === 'Active') {
+      items.push({ key: 'deactivate', label: t('patient.deactivate'), icon: <Prohibited20Regular />, color: tokens.colorPaletteRedForeground1, onClick: () => askDeactivate(p.id) })
+    } else if (p.status === 'Inactive') {
+      items.push({ key: 'activate', label: t('patient.activate'), icon: <CheckmarkCircle20Regular />, color: tokens.colorPaletteGreenForeground1, onClick: () => statusMut.mutate({ id: p.id, active: true }) })
+    }
+    if (!p.deceased && p.status !== 'Merged') {
+      items.push({ key: 'deceased', label: t('patient.markDeceased'), icon: <HeartPulse20Regular />, onClick: () => askDeceased(p.id) })
+    }
+    return items
+  }
+
+  const applyDraft = (d: typeof draft) => setApplied({
+    page: 1, pageSize: d.pageSize, search: d.search.trim() || undefined,
+    gender: d.gender === ANY ? undefined : d.gender, status: d.status === ANY ? undefined : d.status,
+  })
+  const runSearch = () => applyDraft(draft)
+  const resetFilters = () => { const d = { search: '', gender: ANY, status: ANY, pageSize: PAGE_SIZE }; setDraft(d); applyDraft(d) }
+  const clearFilter = (key: 'search' | 'gender' | 'status') => {
+    const d = { ...draft, [key]: key === 'search' ? '' : ANY }; setDraft(d); applyDraft(d)
+  }
+  const hasActiveFilters = !!applied.search || !!applied.gender || !!applied.status
+
+  const pageSize = applied.pageSize ?? PAGE_SIZE
   const total = query.data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  const totalPages = Math.max(1, Math.ceil(total / pageSize))
   const page = applied.page ?? 1
   const go = (p: number) => setApplied((a) => ({ ...a, page: Math.min(Math.max(1, p), totalPages) }))
 
@@ -230,10 +300,43 @@ export function PatientListPage() {
               {PATIENT_STATUSES.map((s) => <Option key={s} value={s}>{t(`patient.statuses.${s}`)}</Option>)}
             </Dropdown>
           </div>
+          <div className={styles.filterField}>
+            <span className={styles.label}>{t('patient.filters.pageSize')}</span>
+            <Dropdown value={String(draft.pageSize)} selectedOptions={[String(draft.pageSize)]}
+              onOptionSelect={(_, d) => setDraft((s) => ({ ...s, pageSize: Number(d.optionValue ?? PAGE_SIZE) }))}>
+              {PAGE_SIZES.map((n) => <Option key={n} value={String(n)}>{String(n)}</Option>)}
+            </Dropdown>
+          </div>
           <Button appearance="primary" icon={<Search20Regular />} onClick={runSearch}>{t('patient.filters.apply')}</Button>
+          <Button appearance="subtle" icon={<ArrowReset20Regular />} onClick={resetFilters}>{t('patient.filters.reset')}</Button>
         </div>
         <Button appearance="primary" icon={<PersonAdd20Regular />} onClick={openCreate}>{t('patient.new')}</Button>
       </div>
+
+      {hasActiveFilters && (
+        <div className={styles.chips}>
+          <TagGroup onDismiss={(_, d) => clearFilter(d.value as 'search' | 'gender' | 'status')} aria-label={t('patient.filters.search')}>
+            {applied.search && (
+              <Tag dismissible value="search" dismissIcon={{ 'aria-label': t('actions.cancel') }}>
+                {t('patient.filters.search')}: {applied.search}
+              </Tag>
+            )}
+            {applied.gender && (
+              <Tag dismissible value="gender" dismissIcon={{ 'aria-label': t('actions.cancel') }}>
+                {t('patient.fields.gender')}: {t(`patient.genders.${applied.gender}`)}
+              </Tag>
+            )}
+            {applied.status && (
+              <Tag dismissible value="status" dismissIcon={{ 'aria-label': t('actions.cancel') }}>
+                {t('patient.fields.status')}: {t(`patient.statuses.${applied.status}`)}
+              </Tag>
+            )}
+          </TagGroup>
+          <Button appearance="transparent" size="small" icon={<ArrowReset20Regular />} onClick={resetFilters}>
+            {t('patient.filters.reset')}
+          </Button>
+        </div>
+      )}
 
       {query.isLoading ? (
         <div className={styles.state}><Spinner size="small" label={t('patient.loading')} /></div>
@@ -257,14 +360,28 @@ export function PatientListPage() {
           <TableBody>
             {(query.data?.items ?? []).map((p: Patient) => (
               <TableRow key={p.id}>
-                <TableCell><TableCellLayout><span className={styles.mono}>{p.recordNumber}</span></TableCellLayout></TableCell>
+                <TableCell>
+                  <TableCellLayout>
+                    <span className={styles.recordCell}>
+                      <span className={styles.mono}>{p.recordNumber}</span>
+                      <Tooltip relationship="label" content={copiedId === p.id ? t('patient.copied') : t('patient.copyRecord')}>
+                        <Button size="small" appearance="subtle" aria-label={t('patient.copyRecord')}
+                          icon={copiedId === p.id ? <CheckmarkCircle20Regular /> : <Copy20Regular />}
+                          onClick={(e) => { e.stopPropagation(); copyRecord(p.recordNumber, p.id) }} />
+                      </Tooltip>
+                    </span>
+                  </TableCellLayout>
+                </TableCell>
                 <TableCell><TableCellLayout description={p.otherNames ?? undefined}>{p.givenName} {p.familyName}</TableCellLayout></TableCell>
                 <TableCell><TableCellLayout>{t(`patient.genders.${p.gender}`)}</TableCellLayout></TableCell>
                 <TableCell><TableCellLayout>{age(p.birthDate)}</TableCellLayout></TableCell>
                 <TableCell><TableCellLayout>{p.phone ?? <span className={styles.muted}>—</span>}</TableCellLayout></TableCell>
                 <TableCell><Badge appearance="tint" color={statusColor(p.status)}>{t(`patient.statuses.${p.status}`)}</Badge></TableCell>
                 <TableCell>
-                  <RowActions primary={[{ key: 'detail', label: t('patient.detail'), icon: <Open20Regular />, onClick: () => setDetailId(p.id) }]} />
+                  <RowActions
+                    primary={[{ key: 'detail', label: t('patient.detail'), icon: <Open20Regular />, onClick: () => setDetailId(p.id) }]}
+                    menu={rowMenu(p)}
+                  />
                 </TableCell>
               </TableRow>
             ))}
@@ -404,14 +521,24 @@ export function PatientListPage() {
             <>
               <div className={styles.detailActions}>
                 <span className={styles.mono}>{detail.recordNumber}</span>
+                <Tooltip relationship="label" content={copiedId === detail.id ? t('patient.copied') : t('patient.copyRecord')}>
+                  <Button size="small" appearance="subtle" aria-label={t('patient.copyRecord')}
+                    icon={copiedId === detail.id ? <CheckmarkCircle20Regular /> : <Copy20Regular />}
+                    onClick={() => copyRecord(detail.recordNumber, detail.id)} />
+                </Tooltip>
                 <Badge appearance="tint" color={statusColor(detail.status)}>{t(`patient.statuses.${detail.status}`)}</Badge>
                 {detail.deceased && <Badge appearance="tint" color="danger">{t('patient.deceased')}{detail.deceasedOn ? ` · ${fmtDate(detail.deceasedOn, i18n.language)}` : ''}</Badge>}
-                <Button appearance="secondary" size="small" onClick={openEdit}>{t('patient.edit')}</Button>
+                <Button appearance="secondary" size="small" icon={<Edit20Regular />} onClick={openEdit}>{t('patient.edit')}</Button>
                 {detail.status !== 'Merged' && (
-                  <Button appearance="secondary" size="small" disabled={statusMut.isPending}
-                    onClick={() => statusMut.mutate(detail.status !== 'Active')}>
-                    {detail.status === 'Active' ? t('patient.deactivate') : t('patient.activate')}
-                  </Button>
+                  detail.status === 'Active'
+                    ? <Button appearance="secondary" size="small" icon={<Prohibited20Regular />} disabled={statusMut.isPending}
+                        onClick={() => askDeactivate(detail.id)}>{t('patient.deactivate')}</Button>
+                    : <Button appearance="secondary" size="small" icon={<CheckmarkCircle20Regular />} disabled={statusMut.isPending}
+                        onClick={() => statusMut.mutate({ id: detail.id, active: true })}>{t('patient.activate')}</Button>
+                )}
+                {!detail.deceased && detail.status !== 'Merged' && (
+                  <Button appearance="secondary" size="small" icon={<HeartPulse20Regular />} disabled={deceasedMut.isPending}
+                    onClick={() => askDeceased(detail.id)}>{t('patient.markDeceased')}</Button>
                 )}
               </div>
 
@@ -455,10 +582,34 @@ export function PatientListPage() {
                 {removeIdMut.isError && <span className={styles.error}>{(removeIdMut.error as Error).message}</span>}
               </div>
               {statusMut.isError && <span className={styles.error}>{(statusMut.error as Error).message}</span>}
+              {deceasedMut.isError && <span className={styles.error}>{(deceasedMut.error as Error).message}</span>}
             </>
           )}
         </div>
       </FormDrawer>
+
+      {/* Confirmation d'action sensible (désactivation / décès) */}
+      <Dialog open={!!confirm} onOpenChange={(_, d) => { if (!d.open) setConfirm(null) }} modalType="alert">
+        <DialogSurface>
+          <DialogBody>
+            <DialogTitle>{confirm?.title}</DialogTitle>
+            <DialogContent>
+              <div className={styles.confirmBody}>
+                <span>{confirm?.message}</span>
+                {confirm?.withDate && (
+                  <Field label={t('patient.deceasedDate')}>
+                    <Input type="date" value={confirmDate} onChange={(_, d) => setConfirmDate(d.value)} />
+                  </Field>
+                )}
+              </div>
+            </DialogContent>
+            <DialogActions>
+              <Button appearance="secondary" onClick={() => setConfirm(null)}>{t('actions.cancel')}</Button>
+              <Button appearance="primary" onClick={runConfirm}>{confirm?.confirmLabel}</Button>
+            </DialogActions>
+          </DialogBody>
+        </DialogSurface>
+      </Dialog>
     </div>
   )
 }
