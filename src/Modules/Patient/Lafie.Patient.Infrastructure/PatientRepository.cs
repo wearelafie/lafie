@@ -139,6 +139,27 @@ public sealed class PatientRepository(IDbConnectionFactory connectionFactory) : 
             where.Append(" and status = @status");
             p.Add("status", filter.Status.Trim());
         }
+        if (!string.IsNullOrWhiteSpace(filter.BloodGroup))
+        {
+            where.Append(" and blood_group = @bloodGroup");
+            p.Add("bloodGroup", filter.BloodGroup.Trim());
+        }
+        if (filter.Deceased is { } deceased)
+        {
+            where.Append(" and deceased = @deceased");
+            p.Add("deceased", deceased);
+        }
+        if (AgeBandBounds(filter.AgeBand) is { } band)
+        {
+            // La tranche est bornée par la date de naissance (âge connu uniquement).
+            where.Append(" and birth_date is not null and birth_date <= @ageUpper");
+            p.Add("ageUpper", band.Upper);
+            if (band.Lower is { } lower)
+            {
+                where.Append(" and birth_date > @ageLower");
+                p.Add("ageLower", lower);
+            }
+        }
         p.Add("limit", filter.SafePageSize);
         p.Add("offset", filter.Offset);
 
@@ -157,6 +178,26 @@ public sealed class PatientRepository(IDbConnectionFactory connectionFactory) : 
             p, cancellationToken: ct))).ToList();
 
         return new PagedResult<PatientDto>(items, filter.SafePage, filter.SafePageSize, total);
+    }
+
+    // Traduit une tranche d'âge en bornes de date de naissance : Upper = plus âgé (âge ≥ min), Lower = plus jeune (âge &lt; max).
+    private static (DateOnly Upper, DateOnly? Lower)? AgeBandBounds(string? band)
+    {
+        if (string.IsNullOrWhiteSpace(band)) return null;
+        (int Min, int? Max) range = band.Trim() switch
+        {
+            "0-1" => (0, 1),
+            "1-5" => (1, 5),
+            "5-18" => (5, 18),
+            "18-65" => (18, 65),
+            "65+" => (65, null),
+            _ => (-1, null),
+        };
+        if (range.Min < 0) return null;
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var upper = today.AddYears(-range.Min);
+        DateOnly? lower = range.Max is { } max ? today.AddYears(-max) : null;
+        return (upper, lower);
     }
 
     public async Task UpdateAsync(DomainPatient patient, CancellationToken ct = default)
