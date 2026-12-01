@@ -14,7 +14,7 @@ import {
 import { useActiveFacility } from '@features/auth'
 import { FormDrawer, RowActions, type RowAction } from '@shared/components'
 import {
-  GENDERS, BIRTH_DATE_PRECISIONS, MARITAL_STATUSES, BLOOD_GROUPS, PATIENT_STATUSES,
+  GENDERS, BIRTH_DATE_PRECISIONS, MARITAL_STATUSES, BLOOD_GROUPS, AGE_BANDS, PATIENT_STATUSES,
   patientKeys, getPatients, getPatient, registerPatient, updatePatient, addIdentifier, removeIdentifier,
   setPatientStatus, markPatientDeceased,
   type Patient, type PatientDetail, type PatientFilter, type RegisterPatientInput, type IdentifierInput,
@@ -134,7 +134,7 @@ export function PatientListPage() {
   const queryClient = useQueryClient()
   const facilityId = useActiveFacility()
 
-  const [draft, setDraft] = useState({ search: '', gender: ANY, status: ANY, pageSize: PAGE_SIZE })
+  const [draft, setDraft] = useState({ search: '', gender: ANY, status: ANY, bloodGroup: ANY, ageBand: ANY, vital: ANY, pageSize: PAGE_SIZE })
   const [applied, setApplied] = useState<PatientFilter>({ page: 1, pageSize: PAGE_SIZE })
   const [formOpen, setFormOpen] = useState(false)
   const [editId, setEditId] = useState<string | null>(null)
@@ -248,13 +248,19 @@ export function PatientListPage() {
   const applyDraft = (d: typeof draft) => setApplied({
     page: 1, pageSize: d.pageSize, search: d.search.trim() || undefined,
     gender: d.gender === ANY ? undefined : d.gender, status: d.status === ANY ? undefined : d.status,
+    bloodGroup: d.bloodGroup === ANY ? undefined : d.bloodGroup, ageBand: d.ageBand === ANY ? undefined : d.ageBand,
+    deceased: d.vital === ANY ? undefined : d.vital === 'deceased',
   })
   const runSearch = () => applyDraft(draft)
-  const resetFilters = () => { const d = { search: '', gender: ANY, status: ANY, pageSize: PAGE_SIZE }; setDraft(d); applyDraft(d) }
-  const clearFilter = (key: 'search' | 'gender' | 'status') => {
+  const resetFilters = () => {
+    const d = { search: '', gender: ANY, status: ANY, bloodGroup: ANY, ageBand: ANY, vital: ANY, pageSize: PAGE_SIZE }
+    setDraft(d); applyDraft(d)
+  }
+  const clearFilter = (key: 'search' | 'gender' | 'status' | 'bloodGroup' | 'ageBand' | 'vital') => {
     const d = { ...draft, [key]: key === 'search' ? '' : ANY }; setDraft(d); applyDraft(d)
   }
   const hasActiveFilters = !!applied.search || !!applied.gender || !!applied.status
+    || !!applied.bloodGroup || !!applied.ageBand || applied.deceased !== undefined
 
   const pageSize = applied.pageSize ?? PAGE_SIZE
   const total = query.data?.total ?? 0
@@ -301,6 +307,31 @@ export function PatientListPage() {
             </Dropdown>
           </div>
           <div className={styles.filterField}>
+            <span className={styles.label}>{t('patient.fields.bloodGroup')}</span>
+            <Dropdown value={draft.bloodGroup === ANY ? t('patient.filters.all') : t(`patient.bloodGroups.${draft.bloodGroup}`)}
+              selectedOptions={[draft.bloodGroup]} onOptionSelect={(_, d) => setDraft((s) => ({ ...s, bloodGroup: d.optionValue ?? ANY }))}>
+              <Option value={ANY}>{t('patient.filters.all')}</Option>
+              {BLOOD_GROUPS.map((b) => <Option key={b} value={b}>{t(`patient.bloodGroups.${b}`)}</Option>)}
+            </Dropdown>
+          </div>
+          <div className={styles.filterField}>
+            <span className={styles.label}>{t('patient.fields.ageBand')}</span>
+            <Dropdown value={draft.ageBand === ANY ? t('patient.filters.all') : t(`patient.ageBands.${draft.ageBand}`)}
+              selectedOptions={[draft.ageBand]} onOptionSelect={(_, d) => setDraft((s) => ({ ...s, ageBand: d.optionValue ?? ANY }))}>
+              <Option value={ANY}>{t('patient.filters.all')}</Option>
+              {AGE_BANDS.map((b) => <Option key={b} value={b}>{t(`patient.ageBands.${b}`)}</Option>)}
+            </Dropdown>
+          </div>
+          <div className={styles.filterField}>
+            <span className={styles.label}>{t('patient.fields.vitalStatus')}</span>
+            <Dropdown value={draft.vital === ANY ? t('patient.filters.all') : t(draft.vital === 'deceased' ? 'patient.deceased' : 'patient.alive')}
+              selectedOptions={[draft.vital]} onOptionSelect={(_, d) => setDraft((s) => ({ ...s, vital: d.optionValue ?? ANY }))}>
+              <Option value={ANY}>{t('patient.filters.all')}</Option>
+              <Option value="alive">{t('patient.alive')}</Option>
+              <Option value="deceased">{t('patient.deceased')}</Option>
+            </Dropdown>
+          </div>
+          <div className={styles.filterField}>
             <span className={styles.label}>{t('patient.filters.pageSize')}</span>
             <Dropdown value={String(draft.pageSize)} selectedOptions={[String(draft.pageSize)]}
               onOptionSelect={(_, d) => setDraft((s) => ({ ...s, pageSize: Number(d.optionValue ?? PAGE_SIZE) }))}>
@@ -315,7 +346,7 @@ export function PatientListPage() {
 
       {hasActiveFilters && (
         <div className={styles.chips}>
-          <TagGroup onDismiss={(_, d) => clearFilter(d.value as 'search' | 'gender' | 'status')} aria-label={t('patient.filters.search')}>
+          <TagGroup onDismiss={(_, d) => clearFilter(d.value as 'search' | 'gender' | 'status' | 'bloodGroup' | 'ageBand' | 'vital')} aria-label={t('patient.filters.search')}>
             {applied.search && (
               <Tag dismissible value="search" dismissIcon={{ 'aria-label': t('actions.cancel') }}>
                 {t('patient.filters.search')}: {applied.search}
@@ -329,6 +360,21 @@ export function PatientListPage() {
             {applied.status && (
               <Tag dismissible value="status" dismissIcon={{ 'aria-label': t('actions.cancel') }}>
                 {t('patient.fields.status')}: {t(`patient.statuses.${applied.status}`)}
+              </Tag>
+            )}
+            {applied.bloodGroup && (
+              <Tag dismissible value="bloodGroup" dismissIcon={{ 'aria-label': t('actions.cancel') }}>
+                {t('patient.fields.bloodGroup')}: {t(`patient.bloodGroups.${applied.bloodGroup}`)}
+              </Tag>
+            )}
+            {applied.ageBand && (
+              <Tag dismissible value="ageBand" dismissIcon={{ 'aria-label': t('actions.cancel') }}>
+                {t('patient.fields.ageBand')}: {t(`patient.ageBands.${applied.ageBand}`)}
+              </Tag>
+            )}
+            {applied.deceased !== undefined && (
+              <Tag dismissible value="vital" dismissIcon={{ 'aria-label': t('actions.cancel') }}>
+                {t('patient.fields.vitalStatus')}: {t(applied.deceased ? 'patient.deceased' : 'patient.alive')}
               </Tag>
             )}
           </TagGroup>

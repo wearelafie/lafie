@@ -69,7 +69,11 @@ public sealed class PatientDetailDto
 public sealed record PatientIdentifierInput(string System, string Value, string? Use, string? Assigner);
 
 /// <summary>Filtre de recherche de patients.</summary>
-public sealed record PatientFilter(string? Search, string? Gender, string? Status, int Page, int PageSize)
+/// <param name="AgeBand">Tranche d'âge : « 0-1 », « 1-5 », « 5-18 », « 18-65 » ou « 65+ ».</param>
+/// <param name="Deceased">true = décédés uniquement, false = vivants uniquement, null = tous.</param>
+public sealed record PatientFilter(
+    string? Search, string? Gender, string? Status, string? BloodGroup, string? AgeBand, bool? Deceased,
+    int Page, int PageSize)
 {
     public int SafePage => Page < 1 ? 1 : Page;
     public int SafePageSize => PageSize is < 1 or > 200 ? 20 : PageSize;

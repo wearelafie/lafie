@@ -48,11 +48,12 @@ public static class PatientEndpoints
         var byFacility = endpoints.MapGroup("/facilities/{facilityId:guid}/patients").WithTags("Patient");
 
         byFacility.MapGet("", async (
-            Guid facilityId, string? search, string? gender, string? status, int? page, int? pageSize,
+            Guid facilityId, string? search, string? gender, string? status, string? bloodGroup, string? ageBand,
+            bool? deceased, int? page, int? pageSize,
             IEstablishmentGuard guard, IMediator mediator, CancellationToken ct) =>
         {
             guard.EnsureActiveFacility(facilityId);
-            var filter = new PatientFilter(search, gender, status, page ?? 1, pageSize ?? 20);
+            var filter = new PatientFilter(search, gender, status, bloodGroup, ageBand, deceased, page ?? 1, pageSize ?? 20);
             var result = await mediator.Send(new GetPatientsQuery(facilityId, filter), ct);
             return result.IsSuccess ? Results.Ok(result.Value) : Results.BadRequest(new { error = result.Error });
         }).RequirePermission("patient.read");
