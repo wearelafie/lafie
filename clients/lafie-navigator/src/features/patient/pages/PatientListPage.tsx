@@ -10,7 +10,7 @@ import { Add20Regular, Delete20Regular, Open20Regular, PersonAdd20Regular, Searc
 import { useActiveFacility } from '@features/auth'
 import { FormDrawer, RowActions } from '@shared/components'
 import {
-  GENDERS, BIRTH_DATE_PRECISIONS, MARITAL_STATUSES, PATIENT_STATUSES,
+  GENDERS, BIRTH_DATE_PRECISIONS, MARITAL_STATUSES, BLOOD_GROUPS, PATIENT_STATUSES,
   patientKeys, getPatients, getPatient, registerPatient, updatePatient, addIdentifier, removeIdentifier, setPatientStatus,
   type Patient, type PatientFilter, type RegisterPatientInput, type IdentifierInput,
 } from '../api'
@@ -96,18 +96,19 @@ const emptyId: IdDraft = { system: '', value: '', use: 'Official' }
 type Demo = {
   familyName: string; givenName: string; otherNames: string; gender: string
   birthDate: string; birthDatePrecision: string; birthDateEstimated: boolean; ageValue: string
-  phone: string; email: string; maritalStatus: string; nationalityCode: string; locality: string; addressLine: string; notes: string
+  phone: string; email: string; maritalStatus: string; bloodGroup: string; nationalityCode: string; locality: string; addressLine: string; notes: string
 }
 const emptyDemo: Demo = {
   familyName: '', givenName: '', otherNames: '', gender: 'Unknown',
   birthDate: '', birthDatePrecision: 'Day', birthDateEstimated: false, ageValue: '',
-  phone: '', email: '', maritalStatus: '', nationalityCode: 'TG', locality: '', addressLine: '', notes: '',
+  phone: '', email: '', maritalStatus: '', bloodGroup: '', nationalityCode: 'TG', locality: '', addressLine: '', notes: '',
 }
 
 const toInput = (d: Demo): Omit<RegisterPatientInput, 'identifiers'> => ({
   familyName: d.familyName.trim(), givenName: d.givenName.trim(), otherNames: d.otherNames.trim() || null,
   gender: d.gender, birthDate: d.birthDate || null, birthDatePrecision: d.birthDatePrecision, birthDateEstimated: d.birthDateEstimated,
   phone: d.phone.trim() || null, email: d.email.trim() || null, maritalStatus: d.maritalStatus || null,
+  bloodGroup: d.bloodGroup || null,
   nationalityCode: d.nationalityCode.trim() || null, countryCode: 'TG', locality: d.locality.trim() || null,
   addressLine: d.addressLine.trim() || null, notes: d.notes.trim() || null,
 })
@@ -175,7 +176,7 @@ export function PatientListPage() {
       familyName: d.familyName, givenName: d.givenName, otherNames: d.otherNames ?? '', gender: d.gender,
       birthDate: d.birthDate ?? '', birthDatePrecision: d.birthDatePrecision, birthDateEstimated: d.birthDateEstimated,
       ageValue: ageInUnit(d.birthDate ?? '', d.birthDatePrecision),
-      phone: d.phone ?? '', email: d.email ?? '', maritalStatus: d.maritalStatus ?? '', nationalityCode: d.nationalityCode ?? '',
+      phone: d.phone ?? '', email: d.email ?? '', maritalStatus: d.maritalStatus ?? '', bloodGroup: d.bloodGroup ?? '', nationalityCode: d.nationalityCode ?? '',
       locality: d.locality ?? '', addressLine: d.addressLine ?? '', notes: d.notes ?? '',
     })
     setEditId(d.id); setFormOpen(true)
@@ -334,6 +335,13 @@ export function PatientListPage() {
                 {MARITAL_STATUSES.map((m) => <Option key={m} value={m}>{t(`patient.maritalStatuses.${m}`)}</Option>)}
               </Dropdown>
             </Field>
+            <Field className={styles.grow} label={t('patient.fields.bloodGroup')}>
+              <Dropdown value={demo.bloodGroup ? t(`patient.bloodGroups.${demo.bloodGroup}`) : t('patient.filters.all')}
+                selectedOptions={[demo.bloodGroup]} onOptionSelect={(_, d) => setDemoField('bloodGroup', d.optionValue ?? '')}>
+                <Option value="">{t('patient.filters.all')}</Option>
+                {BLOOD_GROUPS.map((b) => <Option key={b} value={b}>{t(`patient.bloodGroups.${b}`)}</Option>)}
+              </Dropdown>
+            </Field>
           </div>
           <div className={styles.row}>
             <Field className={styles.grow} label={t('patient.fields.phone')}>
@@ -417,6 +425,7 @@ export function PatientListPage() {
               <div className={styles.row}>
                 <Field className={styles.grow} label={t('patient.fields.phone')}><Input readOnly value={detail.phone ?? '—'} /></Field>
                 <Field className={styles.grow} label={t('patient.fields.locality')}><Input readOnly value={detail.locality ?? '—'} /></Field>
+                <Field className={styles.grow} label={t('patient.fields.bloodGroup')}><Input readOnly value={detail.bloodGroup ? t(`patient.bloodGroups.${detail.bloodGroup}`) : '—'} /></Field>
               </div>
 
               <div className={styles.section}>

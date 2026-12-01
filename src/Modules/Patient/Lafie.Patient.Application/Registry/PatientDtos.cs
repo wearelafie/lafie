@@ -50,6 +50,7 @@ public sealed class PatientDetailDto
     public string? Phone { get; init; }
     public string? Email { get; init; }
     public string? MaritalStatus { get; init; }
+    public string? BloodGroup { get; init; }
     public string? NationalityCode { get; init; }
     public string? CountryCode { get; init; }
     public string? RegionCode { get; init; }

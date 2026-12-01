@@ -279,12 +279,13 @@ const resources = {
         fields: {
           recordNumber: 'N° dossier', name: 'Nom', givenName: 'Prénom', familyName: 'Nom de famille', otherNames: 'Autres noms',
           gender: 'Sexe', age: 'Âge', birthDate: 'Date de naissance', birthDatePrecision: 'Précision',
-          maritalStatus: 'Situation maritale', phone: 'Téléphone', email: 'E-mail', locality: 'Localité', addressLine: 'Adresse',
+          maritalStatus: 'Situation maritale', bloodGroup: 'Groupe sanguin', phone: 'Téléphone', email: 'E-mail', locality: 'Localité', addressLine: 'Adresse',
           status: 'Statut', notes: 'Notes', actions: 'Actions',
         },
         genders: { Unknown: 'Inconnu', Male: 'Masculin', Female: 'Féminin', Other: 'Autre' },
         precisions: { Day: 'Jour', Month: 'Mois', Year: 'Année' },
         maritalStatuses: { Unknown: 'Inconnu', Single: 'Célibataire', Married: 'Marié(e)', Widowed: 'Veuf/Veuve', Divorced: 'Divorcé(e)', Separated: 'Séparé(e)', Partner: 'En couple' },
+        bloodGroups: { APos: 'A+', ANeg: 'A−', BPos: 'B+', BNeg: 'B−', ABPos: 'AB+', ABNeg: 'AB−', OPos: 'O+', ONeg: 'O−' },
         statuses: { Active: 'Actif', Inactive: 'Inactif', Merged: 'Fusionné' },
         identifiers: {
           title: 'Identifiants', hint: 'NIF, AMU, INS… (facultatif). System = URI du référentiel.',
@@ -1356,12 +1357,13 @@ const resources = {
         fields: {
           recordNumber: 'Record no.', name: 'Name', givenName: 'First name', familyName: 'Family name', otherNames: 'Other names',
           gender: 'Gender', age: 'Age', birthDate: 'Date of birth', birthDatePrecision: 'Precision',
-          maritalStatus: 'Marital status', phone: 'Phone', email: 'Email', locality: 'Locality', addressLine: 'Address',
+          maritalStatus: 'Marital status', bloodGroup: 'Blood group', phone: 'Phone', email: 'Email', locality: 'Locality', addressLine: 'Address',
           status: 'Status', notes: 'Notes', actions: 'Actions',
         },
         genders: { Unknown: 'Unknown', Male: 'Male', Female: 'Female', Other: 'Other' },
         precisions: { Day: 'Day', Month: 'Month', Year: 'Year' },
         maritalStatuses: { Unknown: 'Unknown', Single: 'Single', Married: 'Married', Widowed: 'Widowed', Divorced: 'Divorced', Separated: 'Separated', Partner: 'Partner' },
+        bloodGroups: { APos: 'A+', ANeg: 'A−', BPos: 'B+', BNeg: 'B−', ABPos: 'AB+', ABNeg: 'AB−', OPos: 'O+', ONeg: 'O−' },
         statuses: { Active: 'Active', Inactive: 'Inactive', Merged: 'Merged' },
         identifiers: {
           title: 'Identifiers', hint: 'NIF, AMU, INS… (optional). System = registry URI.',
