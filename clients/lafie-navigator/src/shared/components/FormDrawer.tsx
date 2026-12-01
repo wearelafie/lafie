@@ -47,7 +47,9 @@ export function FormDrawer({
   )
 
   return (
-    <OverlayDrawer open={open} position="end" size={size} onOpenChange={(_, d) => onOpenChange(d.open)}>
+    <OverlayDrawer open={open} position="end" size={size}
+      style={size === 'medium' ? { width: 'min(760px, 100vw)' } : undefined}
+      onOpenChange={(_, d) => onOpenChange(d.open)}>
       <DrawerHeader>
         <DrawerHeaderTitle
           action={<Button appearance="subtle" icon={<Dismiss24Regular />} aria-label={t('actions.close')} onClick={() => onOpenChange(false)} />}>
