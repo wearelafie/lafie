@@ -59,6 +59,7 @@ export type PatientDetail = Patient & {
   locality: string | null
   addressLine: string | null
   notes: string | null
+  visitDate: string | null
   updatedOnUtc: string | null
   identifiers: PatientIdentifier[]
 }
@@ -93,6 +94,7 @@ export type RegisterPatientInput = {
   locality?: string | null
   addressLine?: string | null
   notes?: string | null
+  visitDate?: string | null
   identifiers?: IdentifierInput[]
 }
 
@@ -133,3 +135,6 @@ export const markPatientDeceased = (id: string, deceasedOn: string | null) =>
 
 export const setPatientStatus = (id: string, active: boolean) =>
   postJson<void>(`/api/patients/${id}/status`, { active })
+
+export const mergePatients = (sourceId: string, targetId: string) =>
+  postJson<void>(`/api/patients/${sourceId}/merge`, { targetId })

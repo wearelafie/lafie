@@ -49,6 +49,9 @@ type AppState = {
   /** Bordereau d'élimination (déchets) actif : navigation vers sa fiche détail. */
   selectedWasteSlipId: string | null
   setSelectedWasteSlip: (id: string | null) => void
+  /** Patient actif : navigation vers sa fiche détail (page). */
+  selectedPatientId: string | null
+  setSelectedPatient: (id: string | null) => void
 }
 
 export const useAppStore = create<AppState>()(
@@ -84,6 +87,8 @@ export const useAppStore = create<AppState>()(
       setSelectedCycle: (id) => set({ selectedCycleId: id }),
       selectedWasteSlipId: null,
       setSelectedWasteSlip: (id) => set({ selectedWasteSlipId: id }),
+      selectedPatientId: null,
+      setSelectedPatient: (id) => set({ selectedPatientId: id }),
     }),
     { name: 'lafie.app' },
   ),

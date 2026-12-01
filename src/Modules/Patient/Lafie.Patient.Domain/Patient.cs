@@ -42,6 +42,7 @@ public sealed class Patient : AggregateRoot<Guid>
     public PatientStatus Status { get; private set; }
     public Guid? MergedIntoId { get; private set; }
     public string? Notes { get; private set; }
+    public DateOnly? VisitDate { get; private set; }
     public DateTimeOffset CreatedOnUtc { get; private set; }
     public DateTimeOffset? UpdatedOnUtc { get; private set; }
 
@@ -53,7 +54,7 @@ public sealed class Patient : AggregateRoot<Guid>
         DateOnly? BirthDate, BirthDatePrecision BirthDatePrecision, bool BirthDateEstimated,
         string? Phone, string? Email, MaritalStatus? MaritalStatus, BloodGroup? BloodGroup, string? NationalityCode,
         string? CountryCode, string? RegionCode, string? PrefectureCode, string? CommuneCode,
-        string? Locality, string? AddressLine, string? Notes);
+        string? Locality, string? AddressLine, string? Notes, DateOnly? VisitDate);
 
     public static Result<Patient> Create(Guid facilityId, string recordNumber, Demographics d)
     {
@@ -99,6 +100,17 @@ public sealed class Patient : AggregateRoot<Guid>
         Touch();
     }
 
+    /// <summary>Fusionne ce dossier (doublon) dans un dossier cible : statut Merged + référence conservée.</summary>
+    public Result MergeInto(Guid targetId)
+    {
+        if (targetId == Id) return Result.Failure("Un dossier ne peut pas être fusionné avec lui-même.");
+        if (Status == PatientStatus.Merged) return Result.Failure("Ce dossier est déjà fusionné.");
+        Status = PatientStatus.Merged;
+        MergedIntoId = targetId;
+        Touch();
+        return Result.Success();
+    }
+
     public string DisplayName => $"{GivenName} {FamilyName}".Trim();
 
     private Result ApplyDemographics(Demographics d)
@@ -131,6 +143,7 @@ public sealed class Patient : AggregateRoot<Guid>
         Locality = Clamp(d.Locality, ShortTextMaxLength);
         AddressLine = Clamp(d.AddressLine, NotesMaxLength);
         Notes = Clamp(d.Notes, NotesMaxLength);
+        VisitDate = d.VisitDate;
         return Result.Success();
     }
 
@@ -150,12 +163,13 @@ public sealed class Patient : AggregateRoot<Guid>
     internal void HydrateDemographics(string familyName, string givenName, string? otherNames, Gender gender,
         DateOnly? birthDate, BirthDatePrecision birthDatePrecision, bool birthDateEstimated, bool deceased, DateOnly? deceasedOn,
         string? phone, string? email, MaritalStatus? maritalStatus, BloodGroup? bloodGroup, string? nationalityCode,
-        string? countryCode, string? regionCode, string? prefectureCode, string? communeCode, string? locality, string? addressLine, string? notes)
+        string? countryCode, string? regionCode, string? prefectureCode, string? communeCode, string? locality, string? addressLine, string? notes,
+        DateOnly? visitDate)
     { FamilyName = familyName; GivenName = givenName; OtherNames = otherNames; Gender = gender;
       BirthDate = birthDate; BirthDatePrecision = birthDatePrecision; BirthDateEstimated = birthDateEstimated;
       Deceased = deceased; DeceasedOn = deceasedOn; Phone = phone; Email = email; MaritalStatus = maritalStatus; BloodGroup = bloodGroup; NationalityCode = nationalityCode;
       CountryCode = countryCode; RegionCode = regionCode; PrefectureCode = prefectureCode; CommuneCode = communeCode;
-      Locality = locality; AddressLine = addressLine; Notes = notes; }
+      Locality = locality; AddressLine = addressLine; Notes = notes; VisitDate = visitDate; }
 
     private void Touch() => UpdatedOnUtc = DateTimeOffset.UtcNow;
 
