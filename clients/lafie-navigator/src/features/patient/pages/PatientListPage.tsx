@@ -33,10 +33,13 @@ const useStyles = makeStyles({
   muted: { color: tokens.colorNeutralForeground3, fontSize: tokens.fontSizeBase200 },
   mono: { fontFamily: tokens.fontFamilyMonospace },
   pager: { display: 'flex', alignItems: 'center', justifyContent: 'flex-end', columnGap: tokens.spacingHorizontalM },
-  form: { display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalM, minWidth: '540px' },
-  row: { display: 'flex', columnGap: tokens.spacingHorizontalM },
-  grow: { flex: 1, minWidth: 0 },
-  lineRow: { display: 'flex', columnGap: tokens.spacingHorizontalS, alignItems: 'flex-end' },
+  form: { display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalL },
+  // Grille auto-fit : autant de colonnes de ≥200px que la largeur le permet. Une rangée de 3 champs
+  // qui ne tient pas se reflète en 2+1 au lieu de déborder ; une rangée de 2 reste côte à côte.
+  row: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', columnGap: tokens.spacingHorizontalL, rowGap: tokens.spacingVerticalL },
+  // Les contrôles (dont les Dropdown, qui ont une largeur mini Fluent ~250px) se réduisent à la cellule.
+  grow: { flex: 1, minWidth: 0, '& .fui-Dropdown': { minWidth: 0 } },
+  lineRow: { display: 'flex', columnGap: tokens.spacingHorizontalM, alignItems: 'flex-end' },
   section: { display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalS, marginTop: tokens.spacingVerticalM },
   sectionTitle: { fontWeight: tokens.fontWeightSemibold, fontSize: tokens.fontSizeBase300 },
   detailActions: { display: 'flex', columnGap: tokens.spacingHorizontalS, alignItems: 'center', flexWrap: 'wrap' },
@@ -54,17 +57,50 @@ const age = (birthDate: string | null): string => {
   return String(a)
 }
 
+// Âge entier déduit de la date de naissance, exprimé dans l'unité (jour/mois/année) choisie via la précision.
+const ageInUnit = (birthDate: string, unit: string): string => {
+  if (!birthDate) return ''
+  const b = new Date(birthDate)
+  if (Number.isNaN(b.getTime())) return ''
+  const now = new Date()
+  if (unit === 'Day') {
+    const days = Math.floor((now.getTime() - b.getTime()) / 86_400_000)
+    return days >= 0 ? String(days) : ''
+  }
+  if (unit === 'Month') {
+    let mo = (now.getFullYear() - b.getFullYear()) * 12 + (now.getMonth() - b.getMonth())
+    if (now.getDate() < b.getDate()) mo--
+    return mo >= 0 ? String(mo) : ''
+  }
+  let y = now.getFullYear() - b.getFullYear()
+  const m = now.getMonth() - b.getMonth()
+  if (m < 0 || (m === 0 && now.getDate() < b.getDate())) y--
+  return y >= 0 ? String(y) : ''
+}
+
+// Date de naissance estimée (AAAA-MM-JJ) à partir d'un âge saisi dans l'unité choisie, calée sur aujourd'hui.
+const birthDateFromAge = (value: string, unit: string): string => {
+  const n = Number.parseInt(value, 10)
+  if (Number.isNaN(n) || n < 0) return ''
+  const d = new Date()
+  if (unit === 'Day') d.setDate(d.getDate() - n)
+  else if (unit === 'Month') d.setMonth(d.getMonth() - n)
+  else d.setFullYear(d.getFullYear() - n)
+  const pad = (x: number) => String(x).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
 type IdDraft = { system: string; value: string; use: string }
 const emptyId: IdDraft = { system: '', value: '', use: 'Official' }
 
 type Demo = {
   familyName: string; givenName: string; otherNames: string; gender: string
-  birthDate: string; birthDatePrecision: string; birthDateEstimated: boolean
+  birthDate: string; birthDatePrecision: string; birthDateEstimated: boolean; ageValue: string
   phone: string; email: string; maritalStatus: string; nationalityCode: string; locality: string; addressLine: string; notes: string
 }
 const emptyDemo: Demo = {
   familyName: '', givenName: '', otherNames: '', gender: 'Unknown',
-  birthDate: '', birthDatePrecision: 'Day', birthDateEstimated: false,
+  birthDate: '', birthDatePrecision: 'Day', birthDateEstimated: false, ageValue: '',
   phone: '', email: '', maritalStatus: '', nationalityCode: 'TG', locality: '', addressLine: '', notes: '',
 }
 
@@ -138,6 +174,7 @@ export function PatientListPage() {
     setDemo({
       familyName: d.familyName, givenName: d.givenName, otherNames: d.otherNames ?? '', gender: d.gender,
       birthDate: d.birthDate ?? '', birthDatePrecision: d.birthDatePrecision, birthDateEstimated: d.birthDateEstimated,
+      ageValue: ageInUnit(d.birthDate ?? '', d.birthDatePrecision),
       phone: d.phone ?? '', email: d.email ?? '', maritalStatus: d.maritalStatus ?? '', nationalityCode: d.nationalityCode ?? '',
       locality: d.locality ?? '', addressLine: d.addressLine ?? '', notes: d.notes ?? '',
     })
@@ -275,14 +312,21 @@ export function PatientListPage() {
           </div>
           <div className={styles.row}>
             <Field className={styles.grow} label={t('patient.fields.birthDate')}>
-              <Input type="date" value={demo.birthDate} onChange={(_, d) => setDemoField('birthDate', d.value)} />
+              <Input type="date" value={demo.birthDate}
+                onChange={(_, d) => setDemo((s) => ({ ...s, birthDate: d.value, ageValue: ageInUnit(d.value, s.birthDatePrecision), birthDateEstimated: false }))} />
+            </Field>
+            <Field className={styles.grow} label={t('patient.fields.age')}>
+              <Input type="number" min={0} value={demo.ageValue}
+                onChange={(_, d) => { const v = d.value.replace(/[^0-9]/g, ''); setDemo((s) => ({ ...s, ageValue: v, birthDate: birthDateFromAge(v, s.birthDatePrecision), birthDateEstimated: v !== '' })) }} />
             </Field>
             <Field className={styles.grow} label={t('patient.fields.birthDatePrecision')}>
               <Dropdown value={t(`patient.precisions.${demo.birthDatePrecision}`)} selectedOptions={[demo.birthDatePrecision]}
-                onOptionSelect={(_, d) => setDemoField('birthDatePrecision', d.optionValue ?? 'Day')}>
+                onOptionSelect={(_, d) => { const u = d.optionValue ?? 'Day'; setDemo((s) => ({ ...s, birthDatePrecision: u, birthDate: s.ageValue !== '' ? birthDateFromAge(s.ageValue, u) : s.birthDate })) }}>
                 {BIRTH_DATE_PRECISIONS.map((p) => <Option key={p} value={p}>{t(`patient.precisions.${p}`)}</Option>)}
               </Dropdown>
             </Field>
+          </div>
+          <div className={styles.row}>
             <Field className={styles.grow} label={t('patient.fields.maritalStatus')}>
               <Dropdown value={demo.maritalStatus ? t(`patient.maritalStatuses.${demo.maritalStatus}`) : t('patient.filters.all')}
                 selectedOptions={[demo.maritalStatus]} onOptionSelect={(_, d) => setDemoField('maritalStatus', d.optionValue ?? '')}>
