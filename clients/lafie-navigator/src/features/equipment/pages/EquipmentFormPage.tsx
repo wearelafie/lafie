@@ -21,8 +21,8 @@ import { getCareUnits } from '@features/care-unit/api'
 const useStyles = makeStyles({
   root: { padding: tokens.spacingVerticalXL, display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalL },
   state: { padding: tokens.spacingVerticalXXL, textAlign: 'center', color: tokens.colorNeutralForeground3 },
-  form: { display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalM, maxWidth: '680px' },
-  row: { display: 'flex', columnGap: tokens.spacingHorizontalM, flexWrap: 'wrap' },
+  form: { display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalL, maxWidth: '680px' },
+  row: { display: 'flex', columnGap: tokens.spacingHorizontalL, rowGap: tokens.spacingVerticalL, flexWrap: 'wrap' },
   grow: { flex: 1, minWidth: '200px' },
   sectionTitle: { fontSize: tokens.fontSizeBase200, fontWeight: tokens.fontWeightSemibold, color: tokens.colorNeutralForeground3, textTransform: 'uppercase', letterSpacing: '0.04em' },
   error: { color: tokens.colorPaletteRedForeground1, fontSize: tokens.fontSizeBase200 },

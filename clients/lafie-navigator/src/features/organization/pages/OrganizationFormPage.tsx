@@ -18,9 +18,9 @@ import { createOrganization, getOrganization, organizationKeys, updateOrganizati
 const useStyles = makeStyles({
   root: { padding: tokens.spacingVerticalXL, display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalL },
   state: { padding: tokens.spacingVerticalXXL, textAlign: 'center', color: tokens.colorNeutralForeground3 },
-  form: { display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalM, maxWidth: '920px' },
+  form: { display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalL, maxWidth: '920px' },
   section: { marginTop: tokens.spacingVerticalS, color: tokens.colorBrandForeground1 },
-  row: { display: 'flex', columnGap: tokens.spacingHorizontalM, flexWrap: 'wrap' },
+  row: { display: 'flex', columnGap: tokens.spacingHorizontalL, rowGap: tokens.spacingVerticalL, flexWrap: 'wrap' },
   grow: { flex: 1, minWidth: '200px' },
   error: { color: tokens.colorPaletteRedForeground1 },
   actions: {
