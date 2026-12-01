@@ -99,6 +99,17 @@ public sealed class Patient : AggregateRoot<Guid>
         Touch();
     }
 
+    /// <summary>Fusionne ce dossier (doublon) dans un dossier cible : statut Merged + référence conservée.</summary>
+    public Result MergeInto(Guid targetId)
+    {
+        if (targetId == Id) return Result.Failure("Un dossier ne peut pas être fusionné avec lui-même.");
+        if (Status == PatientStatus.Merged) return Result.Failure("Ce dossier est déjà fusionné.");
+        Status = PatientStatus.Merged;
+        MergedIntoId = targetId;
+        Touch();
+        return Result.Success();
+    }
+
     public string DisplayName => $"{GivenName} {FamilyName}".Trim();
 
     private Result ApplyDemographics(Demographics d)

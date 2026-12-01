@@ -39,6 +39,7 @@ public sealed record UpdatePatientRequest(
 
 public sealed record MarkDeceasedRequest(DateOnly? DeceasedOn);
 public sealed record SetPatientStatusRequest(bool Active);
+public sealed record MergePatientRequest(Guid TargetId);
 
 /// <summary>Endpoints HTTP du registre patient (module Patient).</summary>
 public static class PatientEndpoints
@@ -109,6 +110,12 @@ public static class PatientEndpoints
         byId.MapPost("/{id:guid}/status", async (Guid id, SetPatientStatusRequest r, IMediator mediator, CancellationToken ct) =>
         {
             var result = await mediator.Send(new SetPatientStatusCommand(id, r.Active), ct);
+            return result.IsSuccess ? Results.NoContent() : Results.BadRequest(new { error = result.Error });
+        }).RequirePermission("patient.manage");
+
+        byId.MapPost("/{id:guid}/merge", async (Guid id, MergePatientRequest r, IMediator mediator, CancellationToken ct) =>
+        {
+            var result = await mediator.Send(new MergePatientsCommand(id, r.TargetId), ct);
             return result.IsSuccess ? Results.NoContent() : Results.BadRequest(new { error = result.Error });
         }).RequirePermission("patient.manage");
 

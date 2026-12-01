@@ -133,3 +133,6 @@ export const markPatientDeceased = (id: string, deceasedOn: string | null) =>
 
 export const setPatientStatus = (id: string, active: boolean) =>
   postJson<void>(`/api/patients/${id}/status`, { active })
+
+export const mergePatients = (sourceId: string, targetId: string) =>
+  postJson<void>(`/api/patients/${sourceId}/merge`, { targetId })

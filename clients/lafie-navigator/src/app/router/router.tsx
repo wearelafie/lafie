@@ -17,7 +17,7 @@ import { HygienePage, CleaningTaskDetailPage } from '@features/hygiene'
 import { SterilizationPage, InstrumentSetDetailPage, SterilizationCycleDetailPage } from '@features/sterilization'
 import { WastePage, WasteSlipDetailPage } from '@features/waste'
 import { PharmacyCatalogPage, PharmacyStockPage, PharmacyOrdersPage, PharmacyDispensingPage } from '@features/pharmacy'
-import { PatientListPage } from '@features/patient'
+import { PatientListPage, PatientMergePage } from '@features/patient'
 import { PlaceholderPage } from '@shared/components'
 import { flatRoutes } from '@app/nav/navModel'
 
@@ -39,6 +39,7 @@ const implemented: Record<string, () => ReactElement> = {
   '/pharmacy/dispensing': PharmacyDispensingPage,
   '/patients': PatientListPage,
   '/patients/new': PatientListPage,
+  '/patients/merge': PatientMergePage,
 }
 
 // Routage code-based. Les routes modules sont générées depuis le modèle de nav
