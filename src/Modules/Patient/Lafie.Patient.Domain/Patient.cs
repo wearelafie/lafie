@@ -30,6 +30,7 @@ public sealed class Patient : AggregateRoot<Guid>
     public string? Phone { get; private set; }
     public string? Email { get; private set; }
     public MaritalStatus? MaritalStatus { get; private set; }
+    public BloodGroup? BloodGroup { get; private set; }
     public string? NationalityCode { get; private set; }
     // Adresse structurée (mêmes champs que l'établissement ; VO dédié à venir si besoin).
     public string? CountryCode { get; private set; }
@@ -50,7 +51,7 @@ public sealed class Patient : AggregateRoot<Guid>
     public sealed record Demographics(
         string FamilyName, string GivenName, string? OtherNames, Gender Gender,
         DateOnly? BirthDate, BirthDatePrecision BirthDatePrecision, bool BirthDateEstimated,
-        string? Phone, string? Email, MaritalStatus? MaritalStatus, string? NationalityCode,
+        string? Phone, string? Email, MaritalStatus? MaritalStatus, BloodGroup? BloodGroup, string? NationalityCode,
         string? CountryCode, string? RegionCode, string? PrefectureCode, string? CommuneCode,
         string? Locality, string? AddressLine, string? Notes);
 
@@ -121,6 +122,7 @@ public sealed class Patient : AggregateRoot<Guid>
         Phone = Clamp(d.Phone, ShortTextMaxLength);
         Email = Clamp(d.Email, ShortTextMaxLength);
         MaritalStatus = d.MaritalStatus;
+        BloodGroup = d.BloodGroup;
         NationalityCode = d.NationalityCode is { Length: > 0 } ? d.NationalityCode.Trim().ToUpperInvariant() : null;
         CountryCode = d.CountryCode is { Length: > 0 } ? d.CountryCode.Trim().ToUpperInvariant() : null;
         RegionCode = Clamp(d.RegionCode, ShortTextMaxLength);
@@ -147,11 +149,11 @@ public sealed class Patient : AggregateRoot<Guid>
       CreatedOnUtc = createdOnUtc; UpdatedOnUtc = updatedOnUtc; }
     internal void HydrateDemographics(string familyName, string givenName, string? otherNames, Gender gender,
         DateOnly? birthDate, BirthDatePrecision birthDatePrecision, bool birthDateEstimated, bool deceased, DateOnly? deceasedOn,
-        string? phone, string? email, MaritalStatus? maritalStatus, string? nationalityCode,
+        string? phone, string? email, MaritalStatus? maritalStatus, BloodGroup? bloodGroup, string? nationalityCode,
         string? countryCode, string? regionCode, string? prefectureCode, string? communeCode, string? locality, string? addressLine, string? notes)
     { FamilyName = familyName; GivenName = givenName; OtherNames = otherNames; Gender = gender;
       BirthDate = birthDate; BirthDatePrecision = birthDatePrecision; BirthDateEstimated = birthDateEstimated;
-      Deceased = deceased; DeceasedOn = deceasedOn; Phone = phone; Email = email; MaritalStatus = maritalStatus; NationalityCode = nationalityCode;
+      Deceased = deceased; DeceasedOn = deceasedOn; Phone = phone; Email = email; MaritalStatus = maritalStatus; BloodGroup = bloodGroup; NationalityCode = nationalityCode;
       CountryCode = countryCode; RegionCode = regionCode; PrefectureCode = prefectureCode; CommuneCode = communeCode;
       Locality = locality; AddressLine = addressLine; Notes = notes; }
 

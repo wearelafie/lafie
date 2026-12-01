@@ -14,26 +14,26 @@ public sealed record IdentifierBody(string System, string Value, string? Use, st
 public sealed record RegisterPatientRequest(
     string FamilyName, string GivenName, string? OtherNames, string? Gender,
     DateOnly? BirthDate, string? BirthDatePrecision, bool BirthDateEstimated,
-    string? Phone, string? Email, string? MaritalStatus, string? NationalityCode,
+    string? Phone, string? Email, string? MaritalStatus, string? BloodGroup, string? NationalityCode,
     string? CountryCode, string? RegionCode, string? PrefectureCode, string? CommuneCode,
     string? Locality, string? AddressLine, string? Notes, IReadOnlyList<IdentifierBody>? Identifiers)
 {
     public PatientDemographicsInput Demographics() => new(
         FamilyName, GivenName, OtherNames, Gender, BirthDate, BirthDatePrecision, BirthDateEstimated,
-        Phone, Email, MaritalStatus, NationalityCode, CountryCode, RegionCode, PrefectureCode, CommuneCode,
+        Phone, Email, MaritalStatus, BloodGroup, NationalityCode, CountryCode, RegionCode, PrefectureCode, CommuneCode,
         Locality, AddressLine, Notes);
 }
 
 public sealed record UpdatePatientRequest(
     string FamilyName, string GivenName, string? OtherNames, string? Gender,
     DateOnly? BirthDate, string? BirthDatePrecision, bool BirthDateEstimated,
-    string? Phone, string? Email, string? MaritalStatus, string? NationalityCode,
+    string? Phone, string? Email, string? MaritalStatus, string? BloodGroup, string? NationalityCode,
     string? CountryCode, string? RegionCode, string? PrefectureCode, string? CommuneCode,
     string? Locality, string? AddressLine, string? Notes)
 {
     public PatientDemographicsInput Demographics() => new(
         FamilyName, GivenName, OtherNames, Gender, BirthDate, BirthDatePrecision, BirthDateEstimated,
-        Phone, Email, MaritalStatus, NationalityCode, CountryCode, RegionCode, PrefectureCode, CommuneCode,
+        Phone, Email, MaritalStatus, BloodGroup, NationalityCode, CountryCode, RegionCode, PrefectureCode, CommuneCode,
         Locality, AddressLine, Notes);
 }
 

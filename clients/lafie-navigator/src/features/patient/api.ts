@@ -11,6 +11,9 @@ export type BirthDatePrecision = (typeof BIRTH_DATE_PRECISIONS)[number]
 export const MARITAL_STATUSES = ['Unknown', 'Single', 'Married', 'Widowed', 'Divorced', 'Separated', 'Partner'] as const
 export type MaritalStatus = (typeof MARITAL_STATUSES)[number]
 
+export const BLOOD_GROUPS = ['APos', 'ANeg', 'BPos', 'BNeg', 'ABPos', 'ABNeg', 'OPos', 'ONeg'] as const
+export type BloodGroup = (typeof BLOOD_GROUPS)[number]
+
 export const PATIENT_STATUSES = ['Active', 'Inactive', 'Merged'] as const
 export type PatientStatus = (typeof PATIENT_STATUSES)[number]
 
@@ -47,6 +50,7 @@ export type PatientIdentifier = {
 export type PatientDetail = Patient & {
   email: string | null
   maritalStatus: string | null
+  bloodGroup: string | null
   nationalityCode: string | null
   countryCode: string | null
   regionCode: string | null
@@ -74,6 +78,7 @@ export type RegisterPatientInput = {
   phone?: string | null
   email?: string | null
   maritalStatus?: string | null
+  bloodGroup?: string | null
   nationalityCode?: string | null
   countryCode?: string | null
   regionCode?: string | null
